@@ -1,0 +1,945 @@
+{
+  "name": "BV3 - Booking Service",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "customer_name"
+            },
+            {
+              "name": "email"
+            },
+            {
+              "name": "phone"
+            },
+            {
+              "name": "booking_date"
+            },
+            {
+              "name": "booking_time"
+            },
+            {
+              "name": "guest_count",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "01555738-36e4-5c7b-88d0-5c9e4f5dda02",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst data = $input.first().json;\nconst errors = [];\n\n// Normalize customer information\nconst name = String(data.customer_name ?? '').trim();\nconst email = String(data.email ?? '').trim().toLowerCase();\nconst phone = String(data.phone ?? '').trim();\nconst date = String(data.booking_date ?? '').trim();\nconst time = String(data.booking_time ?? '').trim();\nconst guests = Number(data.guest_count);\n\n// 1. Validate customer name\nif (name.length < 2 || name.length > 100 || /[\\r\\n]/.test(name)) {\n  errors.push('Customer name is required.');\n}\n\n// 2. Validate email\nif (!/^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[^\\s@,;<>]+$/.test(email)) {\n  errors.push('Invalid email address.');\n}\n\n// 3. Validate phone number\nif (!/^\\+?[0-9]{10,15}$/.test(phone)) {\n  errors.push('Invalid phone number.');\n}\n\n// 4. Validate booking date\nconst parsedDate = new Date(date + 'T00:00:00Z');\n\nconst validDate =\n  /^\\d{4}-\\d{2}-\\d{2}$/.test(date) &&\n  !isNaN(parsedDate.getTime()) &&\n  parsedDate.toISOString().slice(0, 10) === date;\n\nif (!validDate) {\n  errors.push('Invalid booking date.');\n}\n\n// 5. Validate booking time format only\n// Operating hours are validated by Table Availability Service\nconst validTime = /^([01]\\d|2[0-3]):[0-5]\\d$/.test(time);\n\nif (!validTime) {\n  errors.push('Invalid booking time.');\n}\n\n// 6. Reject past bookings (India timezone)\nif (validDate && validTime) {\n  const bookingDateTime = new Date(\n    `${date}T${time}:00+05:30`\n  );\n\n  if (bookingDateTime <= new Date()) {\n    errors.push('Booking must be in the future.');\n  }\n}\n\n// 7. Validate guest count\nif (!Number.isInteger(guests) || guests < 1 || guests > 10) {\n  errors.push('Guest count must be between 1 and 10.');\n}\n\n// Return validation result\nreturn [{\n  json: {\n    customer_name: name,\n    email: email,\n    phone: phone,\n    booking_date: date,\n    booking_time: time,\n    guest_count: guests,\n    valid: errors.length === 0,\n    errors: errors\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "5fa0cf52-fe3a-5333-a7be-c1599aa72038",
+      "name": "Validate Booking Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "5d595f2b-184b-59a5-92c4-3bb2b0bf674c",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "bcaf92f7-0680-5121-807e-1f18c16b3207",
+      "name": "Is Booking Valid"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst data = $input.first().json;\n\nreturn [\n  {\n    json: {\n      success: false,\n      status: \"validation_failed\",\n      message: \"Invalid booking details. Please correct the errors.\",\n      errors: data.errors || []\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        96
+      ],
+      "id": "9e2a9633-b77b-504e-9a6c-b6a97f4bcef4",
+      "name": "Return Validation Errors"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "restaurant_bookings"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "keyValue": "={{ $json.email }}"
+            },
+            {
+              "keyName": "booking_date",
+              "keyValue": "={{ $json.booking_date }}"
+            },
+            {
+              "keyName": "booking_time",
+              "keyValue": "={{ $json.booking_time }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        -112
+      ],
+      "id": "66b3821d-1713-5434-acb3-52f1d01fc449",
+      "name": "Check Duplicate Booking",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "2c32f9e0-26ed-5fec-96c0-e03695998708",
+              "leftValue": "={{ $json.id !== undefined && $json.id !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1104,
+        -112
+      ],
+      "id": "8d2bcd22-e85d-5703-9362-0af16689be9e",
+      "name": "Is Duplicate Booking"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{success:false,status:'duplicate_booking',message:'An active request exists for that email and time. Please check your email or contact the restaurant.'}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1328,
+        -208
+      ],
+      "id": "75a5f6ee-7182-51fa-a154-ed40398386e2",
+      "name": "Return Duplicate Booking Response"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "restaurant_bookings"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "booking_reference": "={{ 'BV-' + $execution.id }}",
+            "customer_name": "={{ $('Validate Booking Request').first().json.customer_name }}",
+            "email": "={{ $('Validate Booking Request').first().json.email }}",
+            "phone": "={{ $('Validate Booking Request').first().json.phone }}",
+            "booking_date": "={{ $('Validate Booking Request').first().json.booking_date }}",
+            "booking_time": "={{ $('Validate Booking Request').first().json.booking_time }}",
+            "guest_count": "={{ $('Validate Booking Request').first().json.guest_count }}",
+            "status": "pending",
+            "booking_end_time": "={{ $json.booking_end_time }}",
+            "table_id": "={{ $json.table_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "booking_date",
+              "displayName": "booking_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "booking_time",
+              "displayName": "booking_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "guest_count",
+              "displayName": "guest_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "table_id",
+              "displayName": "table_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "booking_end_time",
+              "displayName": "booking_end_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2000,
+        -128
+      ],
+      "id": "ceca20e1-1f95-5698-8fe2-63861df935b0",
+      "name": "Create New Booking",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst booking = $input.first().json;\n\nconst table = $('Call Table Availability Service')\n  .first().json;\n\nreturn [{\n  json: {\n    success: true,\n    status: \"booking_created\",\n    message: \"Your booking has been successfully created and is pending confirmation.\",\n    notification_type: booking.notification_type,\n    booking_reference: booking.booking_reference,\n    booking_id: booking.id,\n    customer_name: booking.customer_name,\n    email: booking.email,\n    phone: booking.phone,\n\n    booking_date: booking.booking_date,\n    booking_time: booking.booking_time,\n    booking_end_time: booking.booking_end_time,\n    guest_count: booking.guest_count,\n\n    table_id: booking.table_id,\n    table_number: table.table_number,\n    booking_status: booking.status\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2448,
+        -128
+      ],
+      "id": "f44570a1-302b-5bd4-a17f-9ddded7413d6",
+      "name": "Return Success Response"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "BV3 - Table Availability Service"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "booking_date": "={{ $('Validate Booking Request').first().json.booking_date }}",
+            "booking_time": "={{ $('Validate Booking Request').first().json.booking_time }}",
+            "guest_count": "={{ $('Validate Booking Request').first().json.guest_count }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "booking_date",
+              "displayName": "booking_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_time",
+              "displayName": "booking_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "guest_count",
+              "displayName": "guest_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1328,
+        16
+      ],
+      "id": "11a678c9-dabf-58ea-9d84-03deaa5a20f2",
+      "name": "Call Table Availability Service",
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a8d3ce6c-78bd-5cb4-9293-fd69ef401df4",
+              "leftValue": "={{ $json.available === true && $json.success === true && $json.status === 'table_available' && Number.isInteger($json.table_id) && $json.booking_date === $('Validate Booking Request').first().json.booking_date && $json.booking_time === $('Validate Booking Request').first().json.booking_time && $json.guest_count === $('Validate Booking Request').first().json.guest_count && !!$json.booking_end_time }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1552,
+        0
+      ],
+      "id": "2fc914f3-fce0-5e40-9845-87361354ac21",
+      "name": "Is Table Available?"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst response = $input.first().json;\n\nreturn [{\n  json: {\n    success: false,\n    available: false,\n    status: response.status || \"availability_unavailable\",\n    message: response.message || \"Availability could not be checked.\",\n\n    booking_date: response.booking_date,\n    booking_time: response.booking_time,\n    guest_count: response.guest_count,\n\n    opening_time: response.opening_time ?? \"11:00\",\n    closing_time: response.closing_time ?? \"23:00\",\n    latest_booking_time: response.latest_booking_time ?? \"21:00\"\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        144
+      ],
+      "id": "23758c22-6ce1-5bee-818e-5a063727bd25",
+      "name": "Return Availability Error Response"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "BV3 - Email Notification Service"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "notification_type": "booking_created",
+            "booking_reference": "={{ $json.booking_reference }}",
+            "customer_name": "={{ $json.customer_name }}",
+            "email": "={{ $json.email }}",
+            "booking_date": "={{ $json.booking_date }}",
+            "booking_time": "={{ $json.booking_time }}",
+            "booking_end_time": "={{ $json.booking_end_time }}",
+            "guest_count": "={{ $json.guest_count }}",
+            "otp": "",
+            "expires_at": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "notification_type",
+              "displayName": "notification_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_date",
+              "displayName": "booking_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_time",
+              "displayName": "booking_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_end_time",
+              "displayName": "booking_end_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "guest_count",
+              "displayName": "guest_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "otp",
+              "displayName": "otp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "expires_at",
+              "displayName": "expires_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2672,
+        -128
+      ],
+      "id": "438d4dfe-5935-59d5-88e2-b98b39949af9",
+      "name": "Call Email Notification Service",
+      "onError": "continueErrorOutput",
+      "alwaysOutputData": true,
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "jsCode": "const row=$('Return Success Response').first().json;\nconst m=$input.first().json;\nconst sent=m.status==='email_sent' && m.success===true && m.notification_sent===true && m.notification_type==='booking_created' && m.booking_reference===row.booking_reference;\nreturn [{json:{success:true,status:row.status,message:row.message+(sent?'':' Email delivery unconfirmed. Do not repeat the operation.'),booking_reference:row.booking_reference,booking_status:row.booking_status,booking_date:row.booking_date,booking_time:row.booking_time,booking_end_time:row.booking_end_time,guest_count:row.guest_count,notification_sent:sent,notification_status:sent?'email_sent':'email_unconfirmed'}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2896,
+        -208
+      ],
+      "id": "1366e35c-52d3-5902-a2eb-9a3bef7b8e7b",
+      "name": "Return Final Booking Response"
+    },
+    {
+      "parameters": {
+        "jsCode": "const row=$('Return Success Response').first().json;\nconst m={};\nconst sent=m.status==='email_sent' && m.success===true && m.notification_sent===true && m.notification_type==='booking_created' && m.booking_reference===row.booking_reference;\nreturn [{json:{success:true,status:row.status,message:row.message+(sent?'':' Email delivery unconfirmed. Do not repeat the operation.'),booking_reference:row.booking_reference,booking_status:row.booking_status,booking_date:row.booking_date,booking_time:row.booking_time,booking_end_time:row.booking_end_time,guest_count:row.guest_count,notification_sent:sent,notification_status:sent?'email_sent':'email_unconfirmed'}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2896,
+        0
+      ],
+      "id": "9d4d9318-3deb-5056-9861-4fe3a73a98e9",
+      "name": "Return Booking With Notification Failure"
+    },
+    {
+      "parameters": {
+        "jsCode": "const row=$input.all().map(x=>x.json).find(x=>x.id!=null && ['pending','confirmed'].includes(String(x.status).trim().toLowerCase()));\nreturn [{json:row||{}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -112
+      ],
+      "id": "e66bff37-88d0-5f7d-9850-bf298a94637b",
+      "name": "Select Active Duplicate"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{success:false,available:false,status:'availability_unavailable',message:'Unable to check tables. No booking was created.'}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1456,
+        304
+      ],
+      "id": "603728e0-e37a-5ca1-9b0f-cf92a3b7d815",
+      "name": "Availability Unavailable"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "54875bb5-aaa0-57dd-8d85-fedded0104af",
+              "leftValue": "={{ false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1776,
+        -128
+      ],
+      "id": "9cbd257a-d5e9-56f8-b3b9-69bc851d3bc0",
+      "name": "Enable New Bookings"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{success:false,status:'preview_only',message:\"Preview only. A suitable table was found. No booking was saved.\"}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        -304
+      ],
+      "id": "06c2ea60-f00e-588c-ae67-889ba850fbc4",
+      "name": "Preview Only"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "352ffea8-5719-5d28-94d4-f0e44f69ac9e",
+              "leftValue": "={{ $json.status === 'pending' && !!$json.id && !!$json.booking_reference && $json.table_id === $('Call Table Availability Service').first().json.table_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2224,
+        -128
+      ],
+      "id": "2957cbe3-91e8-5ee6-9411-9494ae8f723c",
+      "name": "Insert Succeeded?"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{success:false,status:'review_required',message:'Booking outcome uncertain. Ask staff to check before retrying.'}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2288,
+        144
+      ],
+      "id": "2f67c77c-900a-5b66-8962-5bd575e8bbc1",
+      "name": "Check Before Retrying"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate Booking Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Booking Request": {
+      "main": [
+        [
+          {
+            "node": "Is Booking Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Booking Valid": {
+      "main": [
+        [
+          {
+            "node": "Check Duplicate Booking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Validation Errors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Duplicate Booking": {
+      "main": [
+        [
+          {
+            "node": "Select Active Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Duplicate Booking": {
+      "main": [
+        [
+          {
+            "node": "Return Duplicate Booking Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Table Availability Service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create New Booking": {
+      "main": [
+        [
+          {
+            "node": "Insert Succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Before Retrying",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Table Availability Service": {
+      "main": [
+        [
+          {
+            "node": "Is Table Available?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Availability Unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Table Available?": {
+      "main": [
+        [
+          {
+            "node": "Enable New Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Availability Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return Success Response": {
+      "main": [
+        [
+          {
+            "node": "Call Email Notification Service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Email Notification Service": {
+      "main": [
+        [
+          {
+            "node": "Return Final Booking Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Booking With Notification Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Active Duplicate": {
+      "main": [
+        [
+          {
+            "node": "Is Duplicate Booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enable New Bookings": {
+      "main": [
+        [
+          {
+            "node": "Create New Booking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preview Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Return Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Before Retrying",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "active": false,
+  "pinData": {}
+}

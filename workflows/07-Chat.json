@@ -1,0 +1,648 @@
+{
+  "name": "BV3 - AI Customer Booking Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e2dae56f-b472-5281-9363-6f13d7f2f38b",
+      "name": "When chat message received"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You assist Bella Vista customers with new restaurant reservations. Collect full name, email, phone (10 to 15 digits, optional leading +), future date YYYY-MM-DD, start time HH:mm between 11:00 and 21:00 IST inclusive and 1 to 10 guests. Tables are held for two hours. Ask only for missing fields. Summarize the six details. Ask for explicit confirmation, then call the booking tool once. If details change, ask again. User confirmation submits a pending request for staff approval. Never approve it yourself.\nReport only the tool's actual result. For preview_only say nothing was saved. For booking_created give the reference and pending status. Report email delivery separately. For duplicate_booking suggest checking email. For validation_failed request corrections. For no_table_available ask for another date or time. For review_required or unclear results ask the customer to contact staff before retrying. Never invent a reference or retry automatically.\nCancellation uses a separate command path. Explain CANCEL BV-123 with the customer's own reference. Never collect OTPs, approve cancellations, or call a booking tool to perform them. Do not reveal credentials or session data."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1024,
+        288
+      ],
+      "id": "1d02112e-dbab-5e6d-a606-18015b2188a2",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        896,
+        496
+      ],
+      "id": "8e8893f9-c045-5fa4-a7a8-129b705d2de2",
+      "name": "bella-vista-booking-agent"
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        1040,
+        496
+      ],
+      "id": "727387a1-bc29-54ca-9e60-8bad3db0157a",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "description": "Use this tool to create a restaurant booking request after the customer has provided and confirmed all six required booking details.\n\nThis tool validates booking details, checks for duplicate bookings, and saves new booking requests.\n\nOnly call this tool after the customer explicitly confirms the booking details.\n\nReturn the actual booking reference, booking status, or validation errors received from the Booking Service. Never invent a booking reference or claim that a booking is confirmed when its status is pending.",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "BV3 - Booking Service"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customer_name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('customer_name', ``, 'string') }}",
+            "email": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('email', ``, 'string') }}",
+            "phone": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('phone', ``, 'string') }}",
+            "booking_date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('booking_date', ``, 'string') }}",
+            "booking_time": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('booking_time', ``, 'string') }}",
+            "guest_count": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('guest_count', ``, 'number') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "booking_date",
+              "displayName": "booking_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "booking_time",
+              "displayName": "booking_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "guest_count",
+              "displayName": "guest_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1184,
+        496
+      ],
+      "id": "51d35d15-3426-554e-afa2-6d1c3a6d922c",
+      "name": "Call 'Bella Vista - Booking Service'"
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "value": "={{ $json.sessionId }}",
+        "dataPropertyName": "session_id_hash"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "e1a88250-83ba-5f23-b546-7458c91fb9a8",
+      "name": "Generate Session Hash"
+    },
+    {
+      "parameters": {
+        "jsCode": "const d=$input.first().json;\nconst text=String(d.chatInput??'').trim();\nconst start=/^cancel\\s+(BV-\\d+)$/i.exec(text);\nconst check=/^code\\s+(BV-\\d+)\\s+(\\d{6})$/i.exec(text);\nconst confirm=/^confirm cancel\\s+(BV-\\d+)\\s+([a-f\\d]{8})$/i.exec(text);\nconst match=start||check||confirm;\nif (!match && !/cancel|\\botp\\b|\\bcode\\b|\\b\\d{6}\\b/i.test(text)) return [{json:{...d,route:'booking'}}];\nif (!match || typeof d.sessionId!=='string'||!d.sessionId.trim()|| !/^[a-f0-9]{64}$/.test(d.session_id_hash||'')) return [{json:{route:'help'}}];\nreturn [{json:{route:'cancel',action:start?'request_cancellation':check?'verify_otp':'confirm_cancellation',booking_reference:match[1].toUpperCase(),session_id_hash:d.session_id_hash,otp:check?.[2]||'',suffix:confirm?.[2].toLowerCase()||'',confirmation:!!confirm,verification_id:''}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "aaa9971d-aef3-54d3-99d2-419342b0bf3e",
+      "name": "Read Chat Command"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ef106f56-7d16-5fda-815c-7dfe07ef7a6c",
+              "leftValue": "={{ $json.route === 'booking' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "6722369a-0f8b-5c45-a0b6-dc53c4629b0c",
+      "name": "Regular Booking Chat?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b273008b-34e4-558d-aa70-82c35ba4d9a7",
+              "leftValue": "={{ $json.route === 'cancel' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "3684afab-7dcc-5453-aba5-c52636697510",
+      "name": "Cancellation Command?"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{output:'To start cancellation, type CANCEL BV-123 with your own reference. Follow the code and confirmation prompts in this chat.'}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        80
+      ],
+      "id": "d4e02b82-41c4-59ea-b3b7-8493bc73c9d1",
+      "name": "Show Command Help"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e4403d49-e7d7-5829-901e-e5205bb2ff31",
+              "leftValue": "={{ $json.action === 'request_cancellation' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1136,
+        -224
+      ],
+      "id": "f0279e89-b563-5afe-b320-7ca274ae3efc",
+      "name": "Request New Code?"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "customer_verifications"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "booking_reference",
+              "keyValue": "={{ $json.booking_reference }}"
+            },
+            {
+              "keyName": "purpose",
+              "keyValue": "booking_cancellation"
+            },
+            {
+              "keyName": "createdAt",
+              "condition": "gt",
+              "keyValue": "={{ $now.minus({minutes:15}).toISO() }}"
+            },
+            {
+              "keyName": "session_id_hash",
+              "keyValue": "={{ $json.session_id_hash }}"
+            }
+          ]
+        },
+        "orderBy": true,
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        -112
+      ],
+      "id": "4253ed24-39b7-5efc-8c49-b1f1860a4d12",
+      "name": "Find Recent Session Requests",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const r=$('Read Chat Command').first().json;\nconst row=$input.all().map(x=>x.json).filter(x=>x.booking_reference===r.booking_reference && x.session_id_hash===r.session_id_hash && x.purpose==='booking_cancellation').sort((a,b)=>b.id-a.id)[0];\nconst match=!!row?.verification_id && (!r.confirmation || (row.status==='verified' && row.verification_id.slice(-8)===r.suffix));\nreturn [{json:{...r,verification_id:match?row.verification_id:''}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        -112
+      ],
+      "id": "2f5fb536-dbfa-5d03-ac64-5dd41c263c4d",
+      "name": "Match Latest Request"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "BV3 - Booking Cancellation Service"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "booking_reference": "={{ $json.booking_reference }}",
+            "action": "={{ $json.action }}",
+            "verification_id": "={{ $json.verification_id }}",
+            "otp": "={{ $json.otp }}",
+            "confirmation": "={{ $json.confirmation }}",
+            "session_id_hash": "={{ $json.session_id_hash }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "verification_id",
+              "displayName": "verification_id",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "otp",
+              "displayName": "otp",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "confirmation",
+              "displayName": "confirmation",
+              "type": "boolean",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "session_id_hash",
+              "displayName": "session_id_hash",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1808,
+        -304
+      ],
+      "id": "3a00e151-dbee-5b55-9ff6-e3a115e61614",
+      "name": "Run Cancellation Service",
+      "onError": "continueErrorOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const r=$input.first().json;\nconst ref=$('Read Chat Command').first().json.booking_reference;\nlet output='Unable to proceed. Check the reference and start again with CANCEL '+ref+'.';\nif(r.success===true && r.status==='otp_sent') output='Check your registered email. Within five minutes type CODE '+ref+' followed by a space and the six digits.';\nelse if(r.verified===true && r.confirmation_required===true && r.verification_id) output=r.message+' To proceed type CONFIRM CANCEL '+ref+' '+r.verification_id.slice(-8)+'. Otherwise leave the booking unchanged.';\nelse if(['preview_only','booking_cancelled','review_required','invalid_otp','verification_locked','verification_rejected','otp_request_rejected','otp_delivery_failed','already_cancelled','cancellation_authorization_rejected'].includes(r.status) && r.message) output=r.message+(r.retry_after_seconds?' Wait '+r.retry_after_seconds+' seconds.':'');\nreturn [{json:{output}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2064,
+        -304
+      ],
+      "id": "c7e60a47-8144-54ec-aa42-489f17ee20f6",
+      "name": "Reply Without Model"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{output:'Service unavailable. Check booking status with the restaurant before retrying.'}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2064,
+        -80
+      ],
+      "id": "10f0c7ad-18f6-50aa-bda3-66f4f464d0db",
+      "name": "Chat Service Error"
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Generate Session Hash",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "bella-vista-booking-agent": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Bella Vista - Booking Service'": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Session Hash": {
+      "main": [
+        [
+          {
+            "node": "Read Chat Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Chat Command": {
+      "main": [
+        [
+          {
+            "node": "Regular Booking Chat?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regular Booking Chat?": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cancellation Command?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancellation Command?": {
+      "main": [
+        [
+          {
+            "node": "Request New Code?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Show Command Help",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request New Code?": {
+      "main": [
+        [
+          {
+            "node": "Run Cancellation Service",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find Recent Session Requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Recent Session Requests": {
+      "main": [
+        [
+          {
+            "node": "Match Latest Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Latest Request": {
+      "main": [
+        [
+          {
+            "node": "Run Cancellation Service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Cancellation Service": {
+      "main": [
+        [
+          {
+            "node": "Reply Without Model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chat Service Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "active": false,
+  "pinData": {}
+}

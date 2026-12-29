@@ -5,7 +5,7 @@ Bella Vista handles restaurant reservations through chat. A customer can request
 **Project status** · Local portfolio demo, December 2026  
 **Stack** · n8n, JavaScript, Groq, Gmail, n8n Data Tables and Docker
 
-This README documents the working BV3 version. It contains no customer records, credentials or deployable workflow exports. Laravel and MySQL are planned for a separate BV4 project.
+This README documents the working BV3 version. The [seven workflow templates](workflows/) are inactive and require local configuration. Laravel and MySQL are planned for a separate BV4 project.
 
 ## How a reservation moves through the system
 
@@ -79,13 +79,13 @@ The workflow uses HMAC-SHA256 to associate requests with a chat session. The ses
 
 ## Reproducing the local demo
 
-These steps require the separate seven-workflow BV3 export package. The README alone cannot run the application.
+See the [setup guide](documentation/START-HERE.md), [node mappings](documentation/Connections.md) and [test plan](documentation/TEST-PLAN.md).
 
 1. Run n8n locally with Docker and keep public chat disabled.
-2. Import the seven JSON workflows into an isolated test environment. Check the table selectors, credentials and child workflow inputs against the package’s Connections.md.
+2. Import the seven JSON workflows into an isolated test environment. Check the table selectors, credentials and child workflow inputs against the node mappings.
 3. Configure Gmail and Groq credentials in n8n. Use separate secrets for session hashing and OTP hashing.
 4. Start with Enable New Bookings, Enable Staff Confirmation and Enable Booking Writes set to false. Preview still allows real OTP emails, verification record changes and model calls.
-5. Run `node test.cjs` from the extracted package directory for offline checks. These simulations do not contact Gmail, Groq or a live database.
+5. Run `node tests/test.cjs` from the repository root for offline checks. These simulations do not contact Gmail, Groq or a live database.
 6. Enable writes only for controlled test records and verify each workflow response against the stored booking and mailbox.
 
 ## Next steps

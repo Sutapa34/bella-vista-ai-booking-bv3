@@ -1,0 +1,10 @@
+.env*
+!.env.example
+node_modules/
+*.log
+*.sqlite*
+credentials*
+.n8n/
+.DS_Store
+screenshots/*
+!screenshots/README.md

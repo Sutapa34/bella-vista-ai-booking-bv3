@@ -1,0 +1,263 @@
+{
+  "name": "BV3 - Table Availability Service",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "booking_date"
+            },
+            {
+              "name": "booking_time"
+            },
+            {
+              "name": "guest_count",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "54922139-4bdf-59b5-99a0-5735eee7973c",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "restaurant_tables"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "is_active",
+              "condition": "isTrue"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "e688a022-3700-517f-8b03-30f78e092dde",
+      "name": "Get Active Restaurant Tables",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "restaurant_bookings"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "booking_date",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.booking_date }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "1d405410-8e7f-5c5f-a340-95e5951a7386",
+      "name": "Get Existing Bookings",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const request = $('When Executed by Another Workflow').first().json;\n\nconst bookingDate = request.booking_date;\nconst bookingTime = request.booking_time;\nconst guestCount = Number(request.guest_count);\n\nconst duration = 120;\n\nconst [hours, minutes] = String(bookingTime??'').split(':').map(Number);\n\nconst startMinutes = hours * 60 + minutes;\nconst endMinutes = startMinutes + duration;\n\nconst endHours = Math.floor(endMinutes / 60);\nconst endMins = endMinutes % 60;\n\nconst bookingEndTime =\n  String(endHours).padStart(2, '0') + ':' +\n  String(endMins).padStart(2, '0');\n\nreturn [\n  {\n    json: {\n      booking_date: bookingDate,\n      booking_time: bookingTime,\n      booking_end_time: bookingEndTime,\n      guest_count: guestCount,\n      duration_minutes: duration,\n      start_minutes: startMinutes,\n      end_minutes: endMinutes\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "5711554f-2846-5a24-9e0f-30381e8dabe8",
+      "name": "Calculate Booking End Time"
+    },
+    {
+      "parameters": {
+        "jsCode": "const r=$input.first().json;\nconst day=new Date(r.booking_date+'T00:00:00Z');\nconst ok=Number.isFinite(day.getTime()) && day.toISOString().slice(0,10)===r.booking_date &&\n  /^([01]\\d|2[0-3]):[0-5]\\d$/.test(r.booking_time) &&\n  Number.isInteger(r.guest_count) && r.guest_count>=1 && r.guest_count<=10 &&\n  r.start_minutes>=660 && r.end_minutes<=1380 &&\n  Date.parse(r.booking_date+'T'+r.booking_time+':00+05:30')>Date.now();\nreturn [{json:{...r,is_valid_time:ok,opening_time:'11:00',closing_time:'23:00',latest_booking_time:'21:00'}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "76f08b90-559c-5851-93c9-449f8dca851a",
+      "name": "Validate Restaurant Operating Hours"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "bca878b1-d28e-5cb7-bf42-c1b08166f4da",
+              "leftValue": "={{ $json.is_valid_time }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "799670a6-92a7-5ce5-b69e-b1ad2d3696a5",
+      "name": "Is Booking Time Valid?"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst request = $input.first().json;\n\nreturn [{\n  json: {\n    success: false,\n    available: false,\n    status: \"invalid_booking_time\",\n    message: \"Choose a future start between 11:00 and 21:00 IST and 1 to 10 guests.\",\n    booking_date: request.booking_date,\n    booking_time: request.booking_time,\n    guest_count: request.guest_count,\n    opening_time: request.opening_time,\n    closing_time: request.closing_time,\n    latest_booking_time: request.latest_booking_time\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1392,
+        144
+      ],
+      "id": "bb0cadba-1031-5b39-b7b4-10113243ebf9",
+      "name": "Return Invalid Time Response"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst request = $input.first().json;\n\n// Get all active restaurant tables\nconst tables = $('Get Active Restaurant Tables')\n  .all()\n  .map(item => item.json)\n  .filter(table => table.id != null &&\n                   table.is_active === true);\n\n// Get existing bookings\nconst bookings = $('Get Existing Bookings')\n  .all()\n  .map(item => item.json)\n  .filter(booking =>\n    booking.id != null &&\n    booking.booking_date === request.booking_date &&\n    ['pending', 'confirmed'].includes(String(booking.status).trim().toLowerCase())\n  );\n\n// Convert time into minutes\nfunction toMinutes(time) {\n  if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)) return NaN;\n  const [hours, minutes] = time.split(':').map(Number);\n  return hours * 60 + minutes;\n}\n\n// Find tables with sufficient capacity\nconst suitableTables = tables.filter(\n  table => Number(table.capacity) >= request.guest_count\n);\n\n// Check overlapping bookings\nconst availableTables = suitableTables.filter(table => {\n\n  const hasConflict = bookings.some(booking => {\n\n    if (Number(booking.table_id) !== Number(table.id)) {\n      return false;\n    }\n\n    const existingStart = toMinutes(booking.booking_time);\n\n    const existingEnd = booking.booking_end_time\n      ? toMinutes(booking.booking_end_time)\n      : existingStart + 120;\n\n    if (!Number.isFinite(existingStart+existingEnd) || existingEnd<=existingStart) return true;\n    return (\n      request.start_minutes < existingEnd &&\n      request.end_minutes > existingStart\n    );\n  });\n\n  return !hasConflict;\n});\n\n// Sort by capacity, then table ID\navailableTables.sort((a, b) =>\n  a.capacity - b.capacity || a.id - b.id\n);\n\n// No suitable table available\nif (availableTables.length === 0) {\n  return [{\n    json: {\n      success: false,\n      available: false,\n      status: \"no_table_available\",\n      message: \"No suitable table is available.\",\n      booking_date: request.booking_date,\n      booking_time: request.booking_time,\n      guest_count: request.guest_count\n    }\n  }];\n}\n\n// Select the best available table\nconst selectedTable = availableTables[0];\n\nreturn [{\n  json: {\n    success: true,\n    available: true,\n    status: \"table_available\",\n    message: \"A suitable table is available.\",\n    table_id: selectedTable.id,\n    table_number: selectedTable.table_number,\n    capacity: selectedTable.capacity,\n    booking_date: request.booking_date,\n    booking_time: request.booking_time,\n    booking_end_time: request.booking_end_time,\n    guest_count: request.guest_count,\n    available_table_count: availableTables.length\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        -32
+      ],
+      "id": "e57dc1d3-bff4-5bad-8180-5623edcdae22",
+      "name": "Find Available Table"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get Active Restaurant Tables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Active Restaurant Tables": {
+      "main": [
+        [
+          {
+            "node": "Get Existing Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing Bookings": {
+      "main": [
+        [
+          {
+            "node": "Calculate Booking End Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Booking End Time": {
+      "main": [
+        [
+          {
+            "node": "Validate Restaurant Operating Hours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Restaurant Operating Hours": {
+      "main": [
+        [
+          {
+            "node": "Is Booking Time Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Booking Time Valid?": {
+      "main": [
+        [
+          {
+            "node": "Find Available Table",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Invalid Time Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "active": false,
+  "pinData": {}
+}

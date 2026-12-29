@@ -1,0 +1,250 @@
+{
+  "name": "BV3 - Email Notification Service",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "notification_type"
+            },
+            {
+              "name": "booking_reference"
+            },
+            {
+              "name": "customer_name"
+            },
+            {
+              "name": "email"
+            },
+            {
+              "name": "booking_date"
+            },
+            {
+              "name": "booking_time"
+            },
+            {
+              "name": "booking_end_time"
+            },
+            {
+              "name": "guest_count",
+              "type": "number"
+            },
+            {
+              "name": "otp"
+            },
+            {
+              "name": "expires_at"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e9f3c004-bcbf-5fc2-bff4-45f32cbec5dc",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst errors = [];\n\n// Normalize input data\nconst notificationType = String(\n  data.notification_type ?? ''\n).trim().toLowerCase();\n\nconst bookingReference = String(\n  data.booking_reference ?? ''\n).trim().toUpperCase();\n\nconst name = String(data.customer_name ?? '').trim();\nconst email = String(data.email ?? '').trim().toLowerCase();\nconst date = String(data.booking_date ?? '').trim();\nconst time = String(data.booking_time ?? '').trim();\nconst endTime = String(data.booking_end_time ?? '').trim();\nconst guests = Number(data.guest_count);\n\n// OTP-related fields\nconst otp = String(data.otp ?? '').trim();\nconst expiresAt = String(data.expires_at ?? '').trim();\n\nconst isOtpNotification =\n  notificationType === 'booking_cancellation_otp';\n\n// 1. Validate notification type\nconst allowedTypes = [\n  'booking_created',\n  'booking_confirmed',\n  'booking_cancelled',\n  'booking_cancellation_otp'\n];\n\nif (!allowedTypes.includes(notificationType)) {\n  errors.push('Invalid notification type.');\n}\n\n// 2. Validate booking reference\nif (!/^BV-\\d+$/.test(bookingReference)) {\n  errors.push('Invalid booking reference.');\n}\n\n// 3. Validate customer name\nif (name.length < 2) {\n  errors.push('Customer name is required.');\n}\n\n// 4. Validate email address\nif (!/^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[^\\s@,;<>]+$/.test(email)) {\n  errors.push('Invalid email address.');\n}\n\n// 5. Validate booking details for regular notifications\nif (!isOtpNotification) {\n\n  const parsedDate = new Date(date + 'T00:00:00Z');\n\n  if (\n    !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) ||\n    isNaN(parsedDate.getTime()) ||\n    parsedDate.toISOString().slice(0, 10) !== date\n  ) {\n    errors.push('Invalid booking date.');\n  }\n\n  const timePattern = /^([01]\\d|2[0-3]):[0-5]\\d$/;\n\n  if (!timePattern.test(time)) {\n    errors.push('Invalid booking time.');\n  }\n\n  if (!timePattern.test(endTime)) {\n    errors.push('Invalid booking end time.');\n  }\n\n  if (!Number.isInteger(guests) ||\n      guests < 1 ||\n      guests > 10) {\n    errors.push('Guest count must be between 1 and 10.');\n  }\n}\n\n// 6. Validate OTP notification\nif (isOtpNotification) {\n\n  if (!/^\\d{6}$/.test(otp)) {\n    errors.push('OTP must contain exactly 6 digits.');\n  }\n\n  const expiryTime = Date.parse(expiresAt);\n\n  if (!Number.isFinite(expiryTime)) {\n    errors.push('Invalid OTP expiry time.');\n  } else if (expiryTime <= Date.now()) {\n    errors.push('OTP has already expired.');\n  }\n}\n\n// Return validation result\nreturn [{\n  json: {\n    notification_type: notificationType,\n    booking_reference: bookingReference,\n    customer_name: name,\n    email: email,\n    booking_date: date,\n    booking_time: time,\n    booking_end_time: endTime,\n    guest_count: Number.isFinite(guests) ? guests : null,\n\n    ...(isOtpNotification && errors.length === 0\n      ? { otp, expires_at: expiresAt }\n      : {}),\n\n    valid: errors.length === 0,\n    errors: errors\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "dc645a65-9c2d-5282-87fc-84cdc75edce6",
+      "name": "Validate Notification Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e36d41a8-e49b-5df6-8acc-5254a98c8f2a",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "97077801-e427-572a-b558-32d9dbf2d965",
+      "name": "Is Notification Request Valid?"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst data = $input.first().json;\n\nreturn [{\n  json: {\n    success: false,\n    status: \"validation_failed\",\n    message: \"Invalid notification request. Please correct the errors.\",\n    notification_type: data.notification_type,\n    booking_reference: data.booking_reference,\n    errors: data.errors ?? []\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        96
+      ],
+      "id": "fa927cd8-a45e-5d37-9ba4-4f8607faa415",
+      "name": "Return Validation Errors"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nlet subject = '';\nlet message = '';\n\n// Common booking details\nconst bookingDetails = `\nBooking Reference: ${data.booking_reference}\nBooking Date: ${data.booking_date}\nBooking Time: ${data.booking_time}\nBooking End Time: ${data.booking_end_time}\nNumber of Guests: ${data.guest_count}\n`;\n\n// Prepare email based on notification type\nswitch (data.notification_type) {\n\n  case 'booking_created':\n\n    subject = `Booking Received - ${data.booking_reference}`;\n\n    message = `\nDear ${data.customer_name},\n\nThank you for choosing Bella Vista Restaurant.\n\nWe have received your booking request.\nYour booking is currently pending confirmation.\n\n${bookingDetails}\n\nWe will notify you once your booking is confirmed.\n\nRegards,\nBella Vista Restaurant Team\n`;\n    break;\n\n  case 'booking_confirmed':\n\n    subject = `Booking Confirmed - ${data.booking_reference}`;\n\n    message = `\nDear ${data.customer_name},\n\nGreat news! Your booking at Bella Vista Restaurant\nhas been successfully confirmed.\n\n${bookingDetails}\n\nWe look forward to welcoming you.\n\nRegards,\nBella Vista Restaurant Team\n`;\n    break;\n\n  case 'booking_cancelled':\n\n    subject = `Booking Cancelled - ${data.booking_reference}`;\n\n    message = `\nDear ${data.customer_name},\n\nYour booking at Bella Vista Restaurant\nhas been successfully cancelled.\n\n${bookingDetails}\n\nWe hope to welcome you again soon.\n\nRegards,\nBella Vista Restaurant Team\n`;\n    break;\n\n  case 'booking_cancellation_otp': {\n\n    const expiry = new Date(data.expires_at);\n\n    if (\n      !Number.isFinite(expiry.getTime()) ||\n      expiry.getTime() <= Date.now()\n    ) {\n      throw new Error('OTP has expired.');\n    }\n\n    const expiryIST = expiry.toLocaleString('en-IN', {\n      timeZone: 'Asia/Kolkata',\n      day: '2-digit',\n      month: 'short',\n      year: 'numeric',\n      hour: '2-digit',\n      minute: '2-digit',\n      second: '2-digit',\n      hour12: true\n    });\n\n    subject =\n      `Booking Cancellation Verification - ${data.booking_reference}`;\n\n    message = `\nDear ${data.customer_name},\n\nWe received a request to cancel your reservation\nat Bella Vista Restaurant.\n\nBooking Reference: ${data.booking_reference}\n\nYour one-time verification code is:\n\n${data.otp}\n\nThis code is valid for 5 minutes from generation.\n\nExpires at: ${expiryIST} IST\n\nPlease do not share this code with anyone.\nUse the code only in the original Bella Vista verification session.\n\nYour booking has not been cancelled yet.\n\nIf you did not request this cancellation,\nplease ignore this email.\n\nRegards,\nBella Vista Restaurant Team\n`;\n    break;\n  }\n\n  default:\n    throw new Error('Unsupported notification type.');\n}\n\n// Exclude standalone OTP from returned fields\nconst { otp, ...safeData } = data;\n\n// Return email content\nreturn [{\n  json: {\n    ...safeData,\n    email_to: data.email,\n    email_subject: subject,\n    email_body: message.trim()\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        -48
+      ],
+      "id": "fac4afb6-3d66-5ee0-b072-38b47e2a2c0b",
+      "name": "Prepare Email Content"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email_to }}",
+        "subject": "={{ $json.email_subject }}",
+        "emailType": "text",
+        "message": "={{ $json.email_body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        -48
+      ],
+      "id": "bb6d4518-30df-5eda-9271-1a8b2b5fa19e",
+      "name": "Send Notification Email",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{success:false,status:'email_failed',notification_sent:false,message:'Unable to send notification email.'}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        48
+      ],
+      "id": "42450fa1-22fa-5412-bc14-5a15dee9f810",
+      "name": "Return Email Failure"
+    },
+    {
+      "parameters": {
+        "jsCode": "const gmailResponse = $input.first().json;\n\nconst notification = $('Prepare Email Content').first().json;\n\nreturn [{\n  json: {\n    success: true,\n    status: 'email_sent',\n    message: 'Notification email sent successfully.',\n    notification_type: notification.notification_type,\n    booking_reference: notification.booking_reference,\n    customer_name: notification.customer_name,\n    email: notification.email_to,\n    notification_sent: true,\n    message_id: gmailResponse.id ?? null,\n    thread_id: gmailResponse.threadId ?? null,\n    error: null\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -128
+      ],
+      "id": "fa19153c-47d1-56fa-8761-4bfeae5b974d",
+      "name": "Return Notification Success Response"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate Notification Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Notification Request": {
+      "main": [
+        [
+          {
+            "node": "Is Notification Request Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Notification Request Valid?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Email Content",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Validation Errors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Email Content": {
+      "main": [
+        [
+          {
+            "node": "Send Notification Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Notification Email": {
+      "main": [
+        [
+          {
+            "node": "Return Notification Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Email Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "active": false,
+  "pinData": {}
+}

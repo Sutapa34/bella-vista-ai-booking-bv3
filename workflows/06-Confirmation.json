@@ -1,0 +1,822 @@
+{
+  "name": "BV3 - Booking Confirmation Service",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "booking_reference"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d3483d90-fffd-5fa7-b7e3-9e848570e475",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst data = $input.first().json;\nconst errors = [];\n\n// Normalize booking reference\nconst bookingReference = String(\n  data.booking_reference ?? ''\n).trim().toUpperCase();\n\n// Validate booking reference\nif (!bookingReference) {\n  errors.push('Booking reference is required.');\n} else if (!/^BV-\\d+$/.test(bookingReference)) {\n  errors.push('Invalid booking reference format.');\n}\n\n// Return validation result\nreturn [{\n  json: {\n    booking_reference: bookingReference,\n    valid: errors.length === 0,\n    errors: errors\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "90c6826d-e8ae-5954-a786-26c827dacdfd",
+      "name": "Validate Confirmation Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "940058e0-5012-5210-b487-580360ea7d43",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "287d92fe-3b17-5c2b-9a7e-455258d9a3f5",
+      "name": "Is Confirmation Request Valid?"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "restaurant_bookings"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "booking_reference",
+              "keyValue": "={{ $json.booking_reference }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        -64
+      ],
+      "id": "39c3a571-36a9-57dd-a492-7ea0e47708f9",
+      "name": "Get Booking by Reference",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f59b2244-c242-5375-a27f-fea8ba1bd686",
+              "leftValue": "={{ !!$json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        -64
+      ],
+      "id": "9216614c-aed0-5098-87bf-4d447d830535",
+      "name": "Is Booking Found?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c161c168-3895-5238-90a5-ae7b002028df",
+              "leftValue": "={{ $json.status === 'pending' && !!$json.id && !!$json.table_id && Date.parse($json.booking_date+'T'+$json.booking_time+':00+05:30') > Date.now() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        -64
+      ],
+      "id": "c490f08b-d0ab-537c-93fb-6a397c2bb59e",
+      "name": "Is Booking Pending?"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "restaurant_bookings"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.id }}",
+              "keyName": "id"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "pending"
+            },
+            {
+              "keyName": "booking_reference",
+              "keyValue": "={{ $json.booking_reference }}"
+            },
+            {
+              "keyName": "booking_date",
+              "keyValue": "={{ $json.booking_date }}"
+            },
+            {
+              "keyName": "booking_time",
+              "keyValue": "={{ $json.booking_time }}"
+            },
+            {
+              "keyName": "updatedAt",
+              "keyValue": "={{ $json.updatedAt }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "confirmed"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_date",
+              "displayName": "booking_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_time",
+              "displayName": "booking_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "guest_count",
+              "displayName": "guest_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "table_id",
+              "displayName": "table_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_end_time",
+              "displayName": "booking_end_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1568,
+        -80
+      ],
+      "id": "36d97465-9945-5dd0-a4e5-bf28bf9898b0",
+      "name": "Update Booking Status",
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Get the updated booking\nconst booking = $input.first().json;\n\n// Verify the update was successful\nif (!booking.id || booking.status !== 'confirmed') {\n  return [{\n    json: {\n      success: false,\n      status: 'confirmation_failed',\n      message: 'Unable to confirm the booking.'\n    }\n  }];\n}\n\n// Return successful confirmation response\nreturn [{\n  json: {\n    success: true,\n    status: 'booking_confirmed',\n    message: 'Your booking has been successfully confirmed.',\n\n    booking_reference: booking.booking_reference,\n    booking_id: booking.id,\n    customer_name: booking.customer_name,\n    email: booking.email,\n    phone: booking.phone,\n\n    booking_date: booking.booking_date,\n    booking_time: booking.booking_time,\n    booking_end_time: booking.booking_end_time,\n    guest_count: booking.guest_count,\n\n    table_id: booking.table_id,\n    booking_status: booking.status,\n    confirmed_at: booking.updatedAt\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        -80
+      ],
+      "id": "24a4bf4e-2507-53b9-877c-3ba7f0a667e1",
+      "name": "Return Confirmation Response",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const booking = $input.first().json;\n\nconst alreadyConfirmed = booking.status === 'confirmed';\n\nlet message;\n\nswitch (booking.status) {\n  case 'confirmed':\n    message = 'Your booking is already confirmed.';\n    break;\n\n  case 'cancelled':\n    message = 'This booking has been cancelled and cannot be confirmed.';\n    break;\n\n  case 'completed':\n    message = 'This booking has already been completed.';\n    break;\n\n  default:\n    message = 'This booking cannot be confirmed in its current status.';\n}\n\nreturn [{\n  json: {\n    success: alreadyConfirmed,\n\n    status: alreadyConfirmed\n      ? 'already_confirmed'\n      : 'confirmation_not_allowed',\n\n    message: message,\n\n    booking_reference: booking.booking_reference,\n    booking_id: booking.id,\n    customer_name: booking.customer_name,\n    booking_date: booking.booking_date,\n    booking_time: booking.booking_time,\n    booking_end_time: booking.booking_end_time,\n    guest_count: booking.guest_count,\n    booking_status: booking.status\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        112
+      ],
+      "id": "bff153f2-e2a2-5503-b1c1-742b7a469db2",
+      "name": "Return Existing Booking Status"
+    },
+    {
+      "parameters": {
+        "jsCode": "const request = $('Validate Confirmation Request')\n  .first().json;\n\nreturn [{\n  json: {\n    success: false,\n\n    status: 'booking_not_found',\n\n    message: 'No booking found with the provided booking reference.',\n\n    booking_reference: request.booking_reference,\n\n    booking_status: null\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        128
+      ],
+      "id": "72be1e95-ecee-5133-a282-83570ff935e6",
+      "name": "Return Booking Not Found Response"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\n// Return validation failure response\nreturn [{\n  json: {\n    success: false,\n\n    status: 'validation_failed',\n\n    message: 'Invalid confirmation request. Please correct the errors.',\n\n    booking_reference: data.booking_reference || null,\n\n    errors: data.errors || []\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        80
+      ],
+      "id": "45e0bb0f-11aa-5356-ab5d-24f1b9115f5e",
+      "name": "Return Validation Errors"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "BV3 - Email Notification Service"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "notification_type": "booking_confirmed",
+            "booking_reference": "={{ $json.booking_reference }}",
+            "customer_name": "={{ $json.customer_name }}",
+            "email": "={{ $json.email }}",
+            "booking_date": "={{ $json.booking_date }}",
+            "booking_time": "={{ $json.booking_time }}",
+            "booking_end_time": "={{ $json.booking_end_time }}",
+            "guest_count": "={{ $json.guest_count }}",
+            "otp": "",
+            "expires_at": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "notification_type",
+              "displayName": "notification_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_date",
+              "displayName": "booking_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_time",
+              "displayName": "booking_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_end_time",
+              "displayName": "booking_end_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "guest_count",
+              "displayName": "guest_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "otp",
+              "displayName": "otp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "expires_at",
+              "displayName": "expires_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2240,
+        -80
+      ],
+      "id": "7fa08e3b-76e6-5446-9570-d2a837f03d21",
+      "name": "Call Email Notification Service",
+      "onError": "continueErrorOutput",
+      "alwaysOutputData": true,
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "jsCode": "const row=$('Return Confirmation Response').first().json;\nconst m=$input.first().json;\nconst sent=m.status==='email_sent' && m.success===true && m.notification_sent===true && m.notification_type==='booking_confirmed' && m.booking_reference===row.booking_reference;\nreturn [{json:{success:true,status:row.status,message:row.message+(sent?'':' Email delivery unconfirmed. Do not repeat the operation.'),booking_reference:row.booking_reference,booking_status:row.booking_status,booking_date:row.booking_date,booking_time:row.booking_time,booking_end_time:row.booking_end_time,guest_count:row.guest_count,notification_sent:sent,notification_status:sent?'email_sent':'email_unconfirmed'}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        -176
+      ],
+      "id": "b22de1fd-280e-55cb-add0-730ce0c79494",
+      "name": "Return Final Confirmation Response"
+    },
+    {
+      "parameters": {
+        "jsCode": "const row=$('Return Confirmation Response').first().json;\nconst m={};\nconst sent=m.status==='email_sent' && m.success===true && m.notification_sent===true && m.notification_type==='booking_confirmed' && m.booking_reference===row.booking_reference;\nreturn [{json:{success:true,status:row.status,message:row.message+(sent?'':' Email delivery unconfirmed. Do not repeat the operation.'),booking_reference:row.booking_reference,booking_status:row.booking_status,booking_date:row.booking_date,booking_time:row.booking_time,booking_end_time:row.booking_end_time,guest_count:row.guest_count,notification_sent:sent,notification_status:sent?'email_sent':'email_unconfirmed'}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        32
+      ],
+      "id": "8b6262d1-3af6-591a-ae03-050942ee8792",
+      "name": "Return Confirmation With Notification Failure"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "d686be8a-324b-57ea-a4a5-7a284c5cfe14",
+              "leftValue": "={{ false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1344,
+        -80
+      ],
+      "id": "6390054c-fd4d-536b-ae75-10dcd1e95c9d",
+      "name": "Enable Staff Confirmation"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{success:false,status:'preview_only',message:\"Preview only. Eligible booking remains pending.\"}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        -256
+      ],
+      "id": "aea4935e-a5c3-5271-abe2-d0af5cf456e1",
+      "name": "Preview Only"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e23637c3-6190-5c55-8493-501b5d3f416e",
+              "leftValue": "={{ $json.status === 'confirmed' && $json.id === $('Get Booking by Reference').first().json.id && $json.booking_reference === $('Validate Confirmation Request').first().json.booking_reference }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1792,
+        -80
+      ],
+      "id": "69dee47a-a76d-5753-ac33-c54c1b3009ff",
+      "name": "Update Succeeded?"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{success:false,status:'review_required',message:'Check the current booking status before retrying.'}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        144
+      ],
+      "id": "08b35052-d555-56d8-9691-2947b442a84b",
+      "name": "Check Confirmation Outcome"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate Confirmation Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Confirmation Request": {
+      "main": [
+        [
+          {
+            "node": "Is Confirmation Request Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Confirmation Request Valid?": {
+      "main": [
+        [
+          {
+            "node": "Get Booking by Reference",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Validation Errors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Booking by Reference": {
+      "main": [
+        [
+          {
+            "node": "Is Booking Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Booking Found?": {
+      "main": [
+        [
+          {
+            "node": "Is Booking Pending?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Booking Not Found Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Booking Pending?": {
+      "main": [
+        [
+          {
+            "node": "Enable Staff Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Existing Booking Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Booking Status": {
+      "main": [
+        [
+          {
+            "node": "Update Succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Confirmation Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return Confirmation Response": {
+      "main": [
+        [
+          {
+            "node": "Call Email Notification Service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Email Notification Service": {
+      "main": [
+        [
+          {
+            "node": "Return Final Confirmation Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Confirmation With Notification Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enable Staff Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Update Booking Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preview Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Return Confirmation Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Confirmation Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "active": false,
+  "pinData": {}
+}

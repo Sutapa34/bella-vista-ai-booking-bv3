@@ -1,0 +1,2538 @@
+{
+  "name": "BV3 - Customer Verification Service",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "action"
+            },
+            {
+              "name": "booking_reference"
+            },
+            {
+              "name": "purpose"
+            },
+            {
+              "name": "verification_id"
+            },
+            {
+              "name": "otp"
+            },
+            {
+              "name": "session_id_hash"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "06b44333-387a-58f0-8773-86fec5d1856a",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst errors = [];\n\n// Normalize string inputs\nconst clean = value =>\n  typeof value === 'string' ? value.trim() : '';\n\nconst action = clean(data.action).toLowerCase();\n\nconst bookingReference = clean(\n  data.booking_reference\n).toUpperCase();\n\nconst purpose = clean(data.purpose).toLowerCase();\n\nconst verificationId = clean(data.verification_id);\n\nconst otp = clean(data.otp);\n\nconst sessionHash = clean(\n  data.session_id_hash\n).toLowerCase();\n\n// Validate action\nif (!['send_otp', 'verify_otp'].includes(action)) {\n  errors.push('Invalid verification action.');\n}\n\n// Validate booking reference\nif (!/^BV-\\d+$/.test(bookingReference)) {\n  errors.push('Invalid booking reference.');\n}\n\n// Validate purpose\nif (purpose !== 'booking_cancellation') {\n  errors.push('Invalid verification purpose.');\n}\n\n// Validate session hash\nif (!sessionHash) {\n  errors.push('Session hash is required.');\n} else if (!/^[a-f0-9]{64}$/.test(sessionHash)) {\n  errors.push('Invalid session hash format.');\n}\n\n// Additional validation for OTP verification\nif (action === 'verify_otp') {\n\n  if (!verificationId) {\n    errors.push('Verification ID is required.');\n  }\n\n  if (!/^\\d{6}$/.test(otp)) {\n    errors.push('OTP must contain exactly 6 digits.');\n  }\n}\n\n// Return validated request\nreturn [{\n  json: {\n    action,\n    booking_reference: bookingReference,\n    purpose,\n    verification_id: verificationId,\n    session_id_hash: sessionHash,\n    valid: errors.length === 0,\n    errors\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "49ede74b-25c2-5dbc-9e7f-b171b179f2a2",
+      "name": "Validate Verification Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nreturn [{\n  json: {\n    success: false,\n    status: \"validation_error\",\n    message: data.errors.join(\" \"),\n    errors: data.errors\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        96
+      ],
+      "id": "8feda3c1-4163-527e-b374-7ee2aa6392f4",
+      "name": "Return Verification Validation Errors"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "send_otp",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "6ab813cd-6454-5de2-b161-230e8dc7bf16"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Send OTP"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "b72ac2fd-866b-5c5c-b4d6-d0353fdffb65",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "verify_otp",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Verify OTP"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "89db4761-f5e1-58fb-9ff0-ebebdddb2db1",
+      "name": "Route Verification Action"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "cac07b91-f973-59f2-8d73-9c3c5a823225",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "6025a611-0d91-52f1-b662-b82b75983126",
+      "name": "Is Verification Request Valid?"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "restaurant_bookings"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "booking_reference",
+              "keyValue": "={{ $json.booking_reference }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        -192
+      ],
+      "id": "7896f0c1-84df-5692-bebb-815537ac5d7b",
+      "name": "Find Registered Booking",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3f04b1c2-f629-551e-97c7-19e6d746a35c",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        -192
+      ],
+      "id": "27aa8928-3fca-578c-a38b-dec8d6109523",
+      "name": "Is Registered Booking Found?"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    success: false,\n    status: \"verification_unavailable\",\n    message: \"Unable to process this verification request.\"\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "c03bf4b3-a320-5617-8080-03bc7fc32377",
+      "name": "Return Verification Unavailable"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "customer_verifications"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "booking_reference",
+              "keyValue": "={{ $json.booking_reference }}"
+            },
+            {
+              "keyName": "purpose",
+              "keyValue": "={{ $('Validate Verification Request').first().json.purpose }}"
+            },
+            {
+              "keyName": "createdAt",
+              "condition": "gt",
+              "keyValue": "={{ $now.minus({minutes:15}).toISO() }}"
+            }
+          ]
+        },
+        "orderBy": true,
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        -256
+      ],
+      "id": "aad29ddd-0ccb-58e3-8cb5-8e6ca1978ed4",
+      "name": "Find Previous OTP Request",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const booking = $('Find Registered Booking')\n  .first().json;\n\nconst request = $('Validate Verification Request')\n  .first().json;\n\nconst previousRequests = $input.all()\n  .map(item => item.json)\n  .filter(item => item.id != null);\n\nconst now = Date.now();\nconst errors = [];\n\nconst cooldown = 60 * 1000;\nconst timeWindow = 15 * 60 * 1000;\nconst maxRequests = 3;\n\nlet retryAfterSeconds = 0;\n\n// Read previous request timestamps\nconst timestamps = previousRequests\n  .map(item => Date.parse(item.createdAt))\n  .sort((a, b) => b - a);\n\n// Reject invalid request history\nif (timestamps.some(time => !Number.isFinite(time))) {\n  errors.push('Unable to validate OTP request history.');\n}\n\n// Check 60-second cooldown\nif (timestamps.length > 0) {\n  const elapsed = now - timestamps[0];\n\n  if (elapsed < cooldown) {\n    retryAfterSeconds = Math.ceil(\n      (cooldown - elapsed) / 1000\n    );\n\n    errors.push('Please wait before requesting another OTP.');\n  }\n}\n\n// Check maximum requests within 15 minutes\nconst recentRequests = timestamps.filter(\n  time => time > now - timeWindow\n);\n\nif (recentRequests.length >= maxRequests) {\n  const remaining = Math.ceil(\n    (recentRequests[2] + timeWindow - now) / 1000\n  );\n\n  retryAfterSeconds = Math.max(\n    retryAfterSeconds,\n    remaining\n  );\n\n  errors.push('OTP request limit reached.');\n}\n\n// Return result\nreturn [{\n  json: {\n    booking_reference: booking.booking_reference,\n    booking_id: booking.id,\n    purpose: request.purpose,\n    otp_allowed: errors.length === 0,\n    request_count: recentRequests.length,\n    retry_after_seconds: retryAfterSeconds,\n    errors\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        -256
+      ],
+      "id": "324d1891-a01f-5532-9dd4-d016e6b69778",
+      "name": "Check OTP Resend Eligibility"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "7f21b2d9-e283-5f03-b532-b378e7c6019a",
+              "leftValue": "={{ $json.otp_allowed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1792,
+        -256
+      ],
+      "id": "6fde2b8a-f1cb-5282-b491-843839df9432",
+      "name": "Is OTP Request Allowed?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nreturn [{\n  json: {\n    success: false,\n    status: \"otp_request_rejected\",\n    message: data.errors.join(\" \"),\n    retry_after_seconds: data.retry_after_seconds\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        -160
+      ],
+      "id": "16fa2a84-2a7c-5a23-83e1-a8d25eee9bd8",
+      "name": "Return OTP Request Rejected"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\n// Extract numeric digits from random HEX\nconst digits = data.random_value.replace(/\\D/g, '');\n\nif (digits.length < 6) {\n  throw new Error('Insufficient random digits. Retry generation.');\n}\n\n// Generate six-digit OTP\nconst otp = digits.slice(0, 6);\n\n// Set expiry to five minutes\nconst expiresAt = new Date(\n  Date.now() + 5 * 60 * 1000\n).toISOString();\n\n// Return test result without exposing OTP\nreturn [{\n  json: {\n    booking_reference: data.booking_reference,\n    booking_id: data.booking_id,\n    purpose: data.purpose,\n    verification_id: data.verification_id,\n    otp_generated: true,\n    otp_length: otp.length,\n    expires_at: expiresAt,\n    attempt_count: 0,\n    status: \"pending\"\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        -352
+      ],
+      "id": "29142960-908f-599e-a33d-bd39deb15f75",
+      "name": "Generate Secure OTP"
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "random_value",
+        "encodingType": "hex",
+        "stringLength": 64
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        -256
+      ],
+      "id": "d2c4a049-831e-5ac2-87b1-818f46fb28e2",
+      "name": "Generate Random Value"
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "verification_id"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        -256
+      ],
+      "id": "ab21f00e-7e0a-5b01-852d-7879fcdc931c",
+      "name": "Generate Verification ID"
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "value": "={{ [\n  $json.verification_id,\n  $json.booking_reference,\n  $json.purpose,\n  $('Generate Random Value').first().json.random_value.replace(/\\D/g, '').slice(0, 6)\n].join('|') }}",
+        "dataPropertyName": "otp_hash"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        -352
+      ],
+      "id": "0f57a17a-c422-5c51-b087-4b51ac5081bd",
+      "name": "Generate OTP Hash"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "customer_verifications"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "booking_reference",
+              "keyValue": "={{ $json.booking_reference }}"
+            },
+            {
+              "keyName": "purpose",
+              "keyValue": "={{ $json.purpose }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "pending"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "invalidated"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "verification_id",
+              "displayName": "verification_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_id",
+              "displayName": "booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "otp_hash",
+              "displayName": "otp_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "expires_at",
+              "displayName": "expires_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "attempt_count",
+              "displayName": "attempt_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "verified_at",
+              "displayName": "verified_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "consumed_at",
+              "displayName": "consumed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "last_sent_at",
+              "displayName": "last_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2912,
+        -352
+      ],
+      "id": "4d797541-c4a4-531a-9b55-83396e3c913c",
+      "name": "Invalidate Previous OTP",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "customer_verifications"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "verification_id": "={{ $('Generate OTP Hash').first().json.verification_id }}",
+            "booking_reference": "={{ $('Generate OTP Hash').first().json.booking_reference }}",
+            "booking_id": "={{ $('Generate OTP Hash').first().json.booking_id }}",
+            "purpose": "={{ $('Generate OTP Hash').first().json.purpose }}",
+            "otp_hash": "={{ $('Generate OTP Hash').first().json.otp_hash }}",
+            "expires_at": "={{ $('Generate OTP Hash').first().json.expires_at }}",
+            "attempt_count": "={{ 0 }}",
+            "status": "pending",
+            "session_id_hash": "={{ $('Validate Verification Request').first().json.session_id_hash }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "verification_id",
+              "displayName": "verification_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "booking_id",
+              "displayName": "booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "otp_hash",
+              "displayName": "otp_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "expires_at",
+              "displayName": "expires_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "attempt_count",
+              "displayName": "attempt_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "verified_at",
+              "displayName": "verified_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "consumed_at",
+              "displayName": "consumed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_sent_at",
+              "displayName": "last_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "session_id_hash",
+              "displayName": "session_id_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3136,
+        -352
+      ],
+      "id": "768a84e3-cef0-5335-8dec-a8ef662dc564",
+      "name": "Save Verification Record",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "BV3 - Email Notification Service"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "notification_type": "booking_cancellation_otp",
+            "booking_reference": "={{ $json.booking_reference }}",
+            "customer_name": "={{ $('Find Registered Booking').first().json.customer_name }}",
+            "email": "={{ $('Find Registered Booking').first().json.email }}",
+            "booking_date": "={{ $('Find Registered Booking').first().json.booking_date }}",
+            "booking_time": "={{ $('Find Registered Booking').first().json.booking_time }}",
+            "booking_end_time": "={{ $('Find Registered Booking').first().json.booking_end_time }}",
+            "guest_count": "={{ $('Find Registered Booking').first().json.guest_count }}",
+            "expires_at": "={{ $('Generate Secure OTP').first().json.expires_at }}",
+            "otp": "={{ $('Generate Random Value').first().json.random_value.replace(/\\D/g, '').slice(0, 6) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "notification_type",
+              "displayName": "notification_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_date",
+              "displayName": "booking_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_time",
+              "displayName": "booking_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_end_time",
+              "displayName": "booking_end_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "guest_count",
+              "displayName": "guest_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "otp",
+              "displayName": "otp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "expires_at",
+              "displayName": "expires_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        3360,
+        -352
+      ],
+      "id": "d17dded1-69bb-5b1f-bc93-ad2a7f0bbdee",
+      "name": "Call OTP Email Notification Service",
+      "retryOnFail": false,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ba07ee5b-4337-55f5-9d25-ccc5a4c22064",
+              "leftValue": "={{ $json.success === true && $json.notification_sent === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3648,
+        -416
+      ],
+      "id": "afe4d352-97ae-5163-854b-6eb23ea900dd",
+      "name": "Is OTP Email Sent?"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "customer_verifications"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "verification_id",
+              "keyValue": "={{ $('Save Verification Record').first().json.verification_id }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "pending"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "last_sent_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "verification_id",
+              "displayName": "verification_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_id",
+              "displayName": "booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "otp_hash",
+              "displayName": "otp_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "expires_at",
+              "displayName": "expires_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "attempt_count",
+              "displayName": "attempt_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "verified_at",
+              "displayName": "verified_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "consumed_at",
+              "displayName": "consumed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "last_sent_at",
+              "displayName": "last_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3920,
+        -448
+      ],
+      "id": "9ce43618-5e1e-5f69-abcc-03a8c7a9873c",
+      "name": "Update OTP Sent Time",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "customer_verifications"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "verification_id",
+              "keyValue": "={{ $('Save Verification Record').first().json.verification_id }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "pending"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "delivery_failed"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "verification_id",
+              "displayName": "verification_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_id",
+              "displayName": "booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "otp_hash",
+              "displayName": "otp_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "expires_at",
+              "displayName": "expires_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "attempt_count",
+              "displayName": "attempt_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "verified_at",
+              "displayName": "verified_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "consumed_at",
+              "displayName": "consumed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "last_sent_at",
+              "displayName": "last_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3872,
+        -320
+      ],
+      "id": "a1c6a177-c017-53b8-b978-5b925f8a8fc4",
+      "name": "Mark OTP Delivery Failed",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "customer_verifications"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "verification_id",
+              "keyValue": "={{ $('Save Verification Record').first().json.verification_id }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "pending"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "delivery_failed"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "verification_id",
+              "displayName": "verification_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_id",
+              "displayName": "booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "otp_hash",
+              "displayName": "otp_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "expires_at",
+              "displayName": "expires_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "attempt_count",
+              "displayName": "attempt_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "verified_at",
+              "displayName": "verified_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "consumed_at",
+              "displayName": "consumed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "last_sent_at",
+              "displayName": "last_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3600,
+        -176
+      ],
+      "id": "70f10471-f7fd-5151-bee2-95366c172326",
+      "name": "Mark OTP Delivery Failed1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "if (!$input.first().json.last_sent_at) return [{json:{success:false,status:'otp_delivery_failed',message:'Unable to confirm delivery.'}}];\nconst verification =\n  $('Save Verification Record').first().json;\n\nreturn [{\n  json: {\n    success: true,\n    status: \"otp_sent\",\n    message: \"A verification code has been sent to your registered email address.\",\n    booking_reference: verification.booking_reference,\n    verification_id: verification.verification_id,\n    purpose: verification.purpose,\n    expires_at: verification.expires_at,\n    verification_required: true\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4144,
+        -448
+      ],
+      "id": "a567d8b6-749e-5bb9-88d2-c4fef69367c4",
+      "name": "Return OTP Sent Response"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    success: false,\n    status: \"otp_delivery_failed\",\n    message: \"We could not send the verification code. Please try again later.\",\n    verification_required: true\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4112,
+        -272
+      ],
+      "id": "ce424bd9-95b6-52e9-9078-26b8886fb8bb",
+      "name": "Return OTP Delivery Error"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    success: false,\n    status: \"otp_delivery_failed\",\n    message: \"We could not send the verification code. Please try again later.\",\n    verification_required: true\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3840,
+        -32
+      ],
+      "id": "f6f04df3-c24b-5d86-acc8-079b255ca7de",
+      "name": "Return OTP Delivery Error1"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "customer_verifications"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "verification_id",
+              "keyValue": "={{ $json.verification_id }}"
+            },
+            {
+              "keyName": "booking_reference",
+              "keyValue": "={{ $json.booking_reference }}"
+            },
+            {
+              "keyName": "purpose",
+              "keyValue": "booking_cancellation"
+            },
+            {
+              "keyName": "session_id_hash",
+              "keyValue": "={{ $('Validate Verification Request').first().json.session_id_hash }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        0
+      ],
+      "id": "45650f5f-57a0-545b-a2f6-2583d04f7deb",
+      "name": "Find Verification Record",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "aae09f11-7eb1-5732-8299-6cd7e4b8b31a",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "fd4e8dc2-9c73-520e-910a-0006b487055e",
+      "name": "Is Verification Found?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const verification = $input.first().json;\n\nconst errors = [];\nconst maxAttempts = 3;\n\nconst status = String(\n  verification.status ?? ''\n).trim().toLowerCase();\n\nconst attempts = Number(\n  verification.attempt_count\n);\n\nconst expiryTime = new Date(\n  verification.expires_at\n).getTime();\n\nconst currentTime = Date.now();\n\n// Check verification status\nif (status === 'verified') {\n  errors.push('OTP has already been verified.');\n} else if (status === 'consumed') {\n  errors.push('OTP has already been used.');\n} else if (status === 'invalidated') {\n  errors.push('Please use the latest OTP.');\n} else if (status === 'locked') {\n  errors.push('Maximum verification attempts reached.');\n} else if (status === 'delivery_failed') {\n  errors.push('OTP delivery was unsuccessful.');\n} else if (status !== 'pending') {\n  errors.push('Verification is unavailable.');\n}\n\n// Check OTP expiry\nif (!Number.isFinite(expiryTime)) {\n  errors.push('Invalid OTP expiry time.');\n} else if (currentTime >= expiryTime) {\n  errors.push('OTP has expired. Request a new OTP.');\n}\n\n// Check incorrect attempts\nif (!Number.isInteger(attempts) || attempts < 0) {\n  errors.push('Invalid attempt count.');\n} else if (attempts >= maxAttempts) {\n  errors.push('Please request a new OTP.');\n}\n\n// Check email sending status\nif (!verification.last_sent_at) {\n  errors.push('OTP has not been sent successfully.');\n}\n\nreturn [{\n  json: {\n    ...verification,\n    verification_allowed: errors.length === 0,\n    remaining_attempts: Math.max(\n      0, maxAttempts - attempts\n    ),\n    errors\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        48
+      ],
+      "id": "e54f7758-cb12-5391-86f7-b3ac59306e9e",
+      "name": "Validate OTP Eligibility"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b100b66b-bc9b-50c2-815e-a0bdcde4bd08",
+              "leftValue": "={{ $json.verification_allowed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1712,
+        48
+      ],
+      "id": "9c5f754d-5ad2-5fd1-bbb5-f688a85668a2",
+      "name": "Is OTP Verification Allowed?"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    success: false,\n    status: \"verification_not_found\",\n    message: \"Invalid verification request. Please request a new OTP.\",\n    verified: false\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        192
+      ],
+      "id": "2ed736fa-5760-5d2c-a93f-b7fb53a9446e",
+      "name": "Return Verification Not Found"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nreturn [{\n  json: {\n    success: false,\n    verified: false,\n    status: \"verification_rejected\",\n    message: data.errors[0],\n    remaining_attempts: 0, locked: data.status === 'locked'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1936,
+        144
+      ],
+      "id": "e887b8d7-e79c-5450-8a4c-c79d320a9d07",
+      "name": "Return Verification Rejected"
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "value": "={{ [\n  $json.verification_id,\n  $json.booking_reference,\n  $json.purpose,\n  String($('When Executed by Another Workflow').first().json.otp).trim()\n].join('|') }}",
+        "dataPropertyName": "submitted_otp_hash"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        1936,
+        -48
+      ],
+      "id": "ed534674-0965-5bf6-a316-f943ce2a33c4",
+      "name": "Generate Submitted OTP Hash"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "80f26f49-fde5-5c7e-bb69-9e0f6ca4d973",
+              "leftValue": "={{ $json.submitted_otp_hash }}",
+              "rightValue": "={{ $json.otp_hash }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2160,
+        -48
+      ],
+      "id": "c85e2e23-9618-59e8-aa6a-240b4f4dd0cd",
+      "name": "Does OTP Match?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const verification = $input.first().json;\n\nconst maxAttempts = 3;\nconst currentAttempts = Number(\n  verification.attempt_count\n);\n\nif (!Number.isInteger(currentAttempts) ||\n    currentAttempts < 0 ||\n    currentAttempts >= maxAttempts) {\n  throw new Error('Invalid OTP attempt count.');\n}\n\nconst newAttempts = currentAttempts + 1;\n\nconst isLocked = newAttempts >= maxAttempts;\n\nreturn [{\n  json: {\n    verification_id: verification.verification_id,\n    booking_reference: verification.booking_reference,\n    previous_attempt_count: currentAttempts,\n    attempt_count: newAttempts,\n    remaining_attempts: Math.max(\n      0, maxAttempts - newAttempts\n    ),\n    status: isLocked ? \"locked\" : \"pending\",\n    locked: isLocked\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2384,
+        48
+      ],
+      "id": "93188fcb-64e1-5885-8b7c-5e218a36cce4",
+      "name": "Calculate Failed OTP Attempts"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "customer_verifications"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "verification_id",
+              "keyValue": "={{ $json.verification_id }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "pending"
+            },
+            {
+              "keyName": "attempt_count",
+              "keyValue": "={{ $json.previous_attempt_count }}"
+            },
+            {
+              "keyName": "expires_at",
+              "condition": "gt",
+              "keyValue": "={{ $now.toISO() }}"
+            },
+            {
+              "keyName": "session_id_hash",
+              "keyValue": "={{ $('Validate Verification Request').first().json.session_id_hash }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "attempt_count": "={{ $json.attempt_count }}",
+            "status": "={{ $json.status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "verification_id",
+              "displayName": "verification_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_id",
+              "displayName": "booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "otp_hash",
+              "displayName": "otp_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "expires_at",
+              "displayName": "expires_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "attempt_count",
+              "displayName": "attempt_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "verified_at",
+              "displayName": "verified_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "consumed_at",
+              "displayName": "consumed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "last_sent_at",
+              "displayName": "last_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2608,
+        48
+      ],
+      "id": "490b12a4-9656-5120-a40b-b4c1675eeb22",
+      "name": "Update Failed OTP Attempts",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "if (!$input.first().json.id) return [{json:{success:false,verified:false,status:'verification_rejected',message:'Verification changed. Request a fresh code.'}}];\nconst verification = $input.first().json;\n\nconst attempts = Number(\n  verification.attempt_count\n);\n\nconst remainingAttempts = Math.max(\n  0, 3 - attempts\n);\n\nconst isLocked = verification.status === \"locked\";\n\nreturn [{\n  json: {\n    success: false,\n    verified: false,\n    status: isLocked\n      ? \"verification_locked\"\n      : \"invalid_otp\",\n    message: isLocked\n      ? \"Maximum attempts reached. Please request a new OTP.\"\n      : `Incorrect OTP. ${remainingAttempts} attempts remaining.`,\n    remaining_attempts: remainingAttempts,\n    locked: isLocked\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2832,
+        48
+      ],
+      "id": "05e0a2f8-04ff-54fb-8f84-3fc3380e672b",
+      "name": "Return Incorrect OTP Respons"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "customer_verifications"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "verification_id",
+              "keyValue": "={{ $json.verification_id }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "pending"
+            },
+            {
+              "keyName": "attempt_count",
+              "keyValue": "={{ $json.attempt_count }}"
+            },
+            {
+              "keyName": "expires_at",
+              "condition": "gt",
+              "keyValue": "={{ $now.toISO() }}"
+            },
+            {
+              "keyName": "session_id_hash",
+              "keyValue": "={{ $('Validate Verification Request').first().json.session_id_hash }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "verified",
+            "verified_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "verification_id",
+              "displayName": "verification_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_id",
+              "displayName": "booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "otp_hash",
+              "displayName": "otp_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "expires_at",
+              "displayName": "expires_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "attempt_count",
+              "displayName": "attempt_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "verified_at",
+              "displayName": "verified_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "consumed_at",
+              "displayName": "consumed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "last_sent_at",
+              "displayName": "last_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2720,
+        192
+      ],
+      "id": "38e9673b-1bc4-5fad-8660-bb74bc8fac77",
+      "name": "Mark OTP Verified",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const verification = $input.first().json;\n\nif (\n  verification.status !== \"verified\" ||\n  !verification.verified_at\n) {\n  return [{\n    json: {\n      success: false,\n      verified: false,\n      status: \"verification_failed\",\n      message: \"Unable to complete verification.\"\n    }\n  }];\n}\n\nreturn [{\n  json: {\n    success: true,\n    verified: true,\n    status: \"otp_verified\",\n    message: \"Your identity has been successfully verified.\",\n    booking_reference: verification.booking_reference,\n    booking_id: verification.booking_id,\n    verification_id: verification.verification_id,\n    purpose: verification.purpose,\n    verified_at: verification.verified_at\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2928,
+        320
+      ],
+      "id": "906720bd-db1f-52fe-af6f-029ab97f3120",
+      "name": "Return Verification Success"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "customer_verifications"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "booking_reference",
+              "keyValue": "={{ $('Validate Verification Request').first().json.booking_reference }}"
+            },
+            {
+              "keyName": "purpose",
+              "keyValue": "booking_cancellation"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "verified"
+            },
+            {
+              "keyName": "session_id_hash",
+              "keyValue": "={{ $('Validate Verification Request').first().json.session_id_hash }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "invalidated"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "verification_id",
+              "displayName": "verification_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_id",
+              "displayName": "booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "otp_hash",
+              "displayName": "otp_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "expires_at",
+              "displayName": "expires_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "attempt_count",
+              "displayName": "attempt_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "verified_at",
+              "displayName": "verified_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "consumed_at",
+              "displayName": "consumed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "last_sent_at",
+              "displayName": "last_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2912,
+        -152
+      ],
+      "id": "ec869fb0-922e-522d-93ed-0aaec48ab558",
+      "name": "Retire Earlier Session Approval",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate Verification Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Verification Request": {
+      "main": [
+        [
+          {
+            "node": "Is Verification Request Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Verification Request Valid?": {
+      "main": [
+        [
+          {
+            "node": "Route Verification Action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Verification Validation Errors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Verification Action": {
+      "main": [
+        [
+          {
+            "node": "Find Registered Booking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find Verification Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Registered Booking": {
+      "main": [
+        [
+          {
+            "node": "Is Registered Booking Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Registered Booking Found?": {
+      "main": [
+        [
+          {
+            "node": "Find Previous OTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Verification Unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Previous OTP Request": {
+      "main": [
+        [
+          {
+            "node": "Check OTP Resend Eligibility",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check OTP Resend Eligibility": {
+      "main": [
+        [
+          {
+            "node": "Is OTP Request Allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is OTP Request Allowed?": {
+      "main": [
+        [
+          {
+            "node": "Generate Random Value",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return OTP Request Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Random Value": {
+      "main": [
+        [
+          {
+            "node": "Generate Verification ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Verification ID": {
+      "main": [
+        [
+          {
+            "node": "Generate Secure OTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Secure OTP": {
+      "main": [
+        [
+          {
+            "node": "Generate OTP Hash",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate OTP Hash": {
+      "main": [
+        [
+          {
+            "node": "Invalidate Previous OTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invalidate Previous OTP": {
+      "main": [
+        [
+          {
+            "node": "Retire Earlier Session Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Verification Record": {
+      "main": [
+        [
+          {
+            "node": "Call OTP Email Notification Service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call OTP Email Notification Service": {
+      "main": [
+        [
+          {
+            "node": "Is OTP Email Sent?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark OTP Delivery Failed1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is OTP Email Sent?": {
+      "main": [
+        [
+          {
+            "node": "Update OTP Sent Time",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark OTP Delivery Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update OTP Sent Time": {
+      "main": [
+        [
+          {
+            "node": "Return OTP Sent Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark OTP Delivery Failed": {
+      "main": [
+        [
+          {
+            "node": "Return OTP Delivery Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark OTP Delivery Failed1": {
+      "main": [
+        [
+          {
+            "node": "Return OTP Delivery Error1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Verification Record": {
+      "main": [
+        [
+          {
+            "node": "Is Verification Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Verification Found?": {
+      "main": [
+        [
+          {
+            "node": "Validate OTP Eligibility",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Verification Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate OTP Eligibility": {
+      "main": [
+        [
+          {
+            "node": "Is OTP Verification Allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is OTP Verification Allowed?": {
+      "main": [
+        [
+          {
+            "node": "Generate Submitted OTP Hash",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Verification Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Submitted OTP Hash": {
+      "main": [
+        [
+          {
+            "node": "Does OTP Match?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Does OTP Match?": {
+      "main": [
+        [
+          {
+            "node": "Mark OTP Verified",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Calculate Failed OTP Attempts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Failed OTP Attempts": {
+      "main": [
+        [
+          {
+            "node": "Update Failed OTP Attempts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Failed OTP Attempts": {
+      "main": [
+        [
+          {
+            "node": "Return Incorrect OTP Respons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return Incorrect OTP Respons": {
+      "main": [
+        []
+      ]
+    },
+    "Mark OTP Verified": {
+      "main": [
+        [
+          {
+            "node": "Return Verification Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retire Earlier Session Approval": {
+      "main": [
+        [
+          {
+            "node": "Save Verification Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "active": false,
+  "pinData": {}
+}

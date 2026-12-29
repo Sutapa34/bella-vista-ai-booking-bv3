@@ -1,0 +1,1822 @@
+{
+  "name": "BV3 - Booking Cancellation Service",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "booking_reference"
+            },
+            {
+              "name": "action"
+            },
+            {
+              "name": "verification_id"
+            },
+            {
+              "name": "otp"
+            },
+            {
+              "name": "confirmation",
+              "type": "boolean"
+            },
+            {
+              "name": "session_id_hash"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "05f6ca6a-445c-50e9-abf4-ff00b274337d",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nreturn [{\n  json: {\n    success: false,\n    status: \"VALIDATION_ERROR\",\n    message: data.errors.join(\" \"),\n    booking_reference: data.booking_reference,\n    errors: data.errors\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        96
+      ],
+      "id": "46c6a73e-9b51-5065-b331-4b1c2a299e6f",
+      "name": "Return Validation Errors"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "restaurant_bookings"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "booking_reference",
+              "keyValue": "={{ $json.booking_reference }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "cabcfc2f-85b0-5186-b77e-0825eedb8f46",
+      "name": "Find Existing Booking",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e4534da8-c177-5ce5-8213-98552cb9da15",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "b326202c-9ccf-59ee-b7ae-ffdd865084d6",
+      "name": "Is Booking Found?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const request = $('Validate Cancellation Request')\n  .first().json;\n\nreturn [{\n  json: {\n    success: false,\n    status: \"booking_not_found\",\n    booking_reference: request.booking_reference,\n    message: \"We could not find your booking. Please check your booking reference.\"\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "dac24946-eb15-585e-8432-7a9104e4c9c3",
+      "name": "Return Booking Not Found"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "fb729422-fb3e-58a7-bc1d-a51551fa8d97",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "cancelled",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        -192
+      ],
+      "id": "88cafe4f-dd90-5d0b-a10a-8f12d18f1acd",
+      "name": "Is Booking Already Cancelled?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const booking = $input.first().json;\n\nreturn [{\n  json: {\n    success: false,\n    status: \"already_cancelled\",\n    booking_reference: booking.booking_reference,\n    message: \"This booking has already been cancelled.\"\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        -272
+      ],
+      "id": "f41f124b-bffd-524f-a8e1-5649c2c82aab",
+      "name": "Return Already Cancelled Response"
+    },
+    {
+      "parameters": {
+        "jsCode": "const booking = $input.first().json;\n\n// Retrieve validated cancellation request\nconst request = $('Validate Cancellation Request')\n  .first().json;\n\nconst errors = [];\n\n// Normalize booking status\nconst status = String(booking.status ?? '')\n  .trim()\n  .toLowerCase();\n\n// Validate booking reference consistency\nif (booking.booking_reference !== request.booking_reference) {\n  errors.push('Booking reference mismatch.');\n}\n\n// Validate booking status\nconst allowedStatuses = ['confirmed', 'pending'];\n\nif (!allowedStatuses.includes(status)) {\n  errors.push(\n    'This booking is not eligible for cancellation.'\n  );\n}\n\n// Check booking date and time in Asia/Kolkata\nconst bookingDateTime = new Date(\n  `${booking.booking_date}T${booking.booking_time}+05:30`\n);\n\nconst currentDateTime = new Date();\n\nif (isNaN(bookingDateTime.getTime())) {\n  errors.push('Invalid booking date or time.');\n} else if (bookingDateTime <= currentDateTime) {\n  errors.push('Past bookings cannot be cancelled.');\n}\n\nreturn [{\n  json: {\n    ...booking,\n\n    action: request.action,\n    verification_id: request.verification_id,\n    purpose: request.purpose,\n    confirmation: request.confirmation,\n    session_id_hash: request.session_id_hash,\n\n    cancellation_allowed: errors.length === 0,\n    errors: errors\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "b36c5e1f-43e0-5332-ab3e-8d1be51f5a4d",
+      "name": "Validate Cancellation Eligibility"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "059156cf-e8b9-5a0f-b32b-e9e7915d4248",
+              "leftValue": "={{ $json.cancellation_allowed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1568,
+        -96
+      ],
+      "id": "f57d97bd-34c9-56bd-9dfd-6597821cf25c",
+      "name": "Is Cancellation Allowed?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const booking = $input.first().json;\n\nreturn [{\n  json: {\n    success: false,\n    status: \"cancellation_not_allowed\",\n    booking_reference: booking.booking_reference,\n    message: booking.errors.join(\" \"),\n    errors: booking.errors\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        0
+      ],
+      "id": "7b45ced2-8b97-5ee5-87b0-2cb002e337a4",
+      "name": "Return Cancellation Not Allowed"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst errors = [];\n\n// Normalize string inputs\nconst clean = value =>\n  typeof value === 'string' ? value.trim() : '';\n\nconst action = clean(data.action).toLowerCase();\n\nconst bookingReference = clean(\n  data.booking_reference\n).toUpperCase();\n\nconst verificationId = clean(data.verification_id);\n\nconst otp = clean(data.otp);\n\nconst confirmation = data.confirmation === true;\n\nconst sessionHash = clean(\n  data.session_id_hash\n).toLowerCase();\n\n// Fixed verification purpose\nconst purpose = 'booking_cancellation';\n\n// Supported cancellation actions\nconst allowedActions = [\n  'request_cancellation',\n  'verify_otp',\n  'confirm_cancellation'\n];\n\n// Validate action\nif (!action) {\n  errors.push('Cancellation action is required.');\n} else if (!allowedActions.includes(action)) {\n  errors.push('Invalid cancellation action.');\n}\n\n// Validate booking reference\nif (!bookingReference) {\n  errors.push('Booking reference is required.');\n} else if (!/^BV-\\d+$/.test(bookingReference)) {\n  errors.push('Invalid booking reference format.');\n}\n\n// Validate session hash\nif (!sessionHash) {\n  errors.push('Session hash is required.');\n} else if (!/^[a-f0-9]{64}$/.test(sessionHash)) {\n  errors.push('Invalid session hash format.');\n}\n\n// Validate verification ID\nif (\n  action === 'verify_otp' ||\n  action === 'confirm_cancellation'\n) {\n  if (!verificationId) {\n    errors.push('Verification ID is required.');\n  } else if (\n    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(verificationId)\n  ) {\n    errors.push('Invalid verification ID format.');\n  }\n}\n\n// Validate OTP\nif (action === 'verify_otp') {\n  if (!otp) {\n    errors.push('OTP is required.');\n  } else if (!/^\\d{6}$/.test(otp)) {\n    errors.push('OTP must contain exactly 6 digits.');\n  }\n}\n\n// Validate explicit customer confirmation\nif (\n  action === 'confirm_cancellation' &&\n  !confirmation\n) {\n  errors.push('Customer confirmation is required.');\n}\n\n// Return validation result\nreturn [{\n  json: {\n    action,\n    booking_reference: bookingReference,\n    verification_id: verificationId,\n    purpose,\n    confirmation,\n    session_id_hash: sessionHash,\n    valid: errors.length === 0,\n    errors\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "d03bf9cf-e400-53cf-a75a-5f4adb2028f6",
+      "name": "Validate Cancellation Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "5244da35-c082-5dcb-a2ba-f7743d857ed1",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "b70792eb-84a6-52ac-8cd3-208021ce82ca",
+      "name": "Is Cancellation Request Valid?"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "request_cancellation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "6a59e14c-e48e-5f23-a2dd-c0ce30edc750"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Request Cancellation"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "c0cc539b-0fa7-56fe-bded-3e3eceae3a71",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "verify_otp",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Verify OTP"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "be6f445c-efd2-501a-abd6-f8e88a5c6756",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "confirm_cancellation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Confirm Cancellation"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1792,
+        -192
+      ],
+      "id": "fc4ee742-76c5-5504-8876-d9cd99db17b0",
+      "name": "Route Cancellation Action"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "BV3 - Customer Verification Service"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "action": "send_otp",
+            "booking_reference": "={{ $json.booking_reference }}",
+            "purpose": "={{ $json.purpose }}",
+            "verification_id": "={{ '' }}",
+            "otp": "={{ '' }}",
+            "session_id_hash": "={{ $json.session_id_hash }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "verification_id",
+              "displayName": "verification_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "otp",
+              "displayName": "otp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id_hash",
+              "displayName": "session_id_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2016,
+        -256
+      ],
+      "id": "eeec6054-67c8-57f5-bb04-746319bbcb39",
+      "name": "Send Cancellation OTP",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "5ef828d0-9e4e-5ac2-a1cf-0cb4d996dec6",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "d396e65c-edb5-5e04-95f3-1dedcf2fb5f6",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "otp_sent",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "9dff9fcf-3f41-5f79-a0a9-7a14eaf07129",
+              "leftValue": "={{ $json.verification_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2240,
+        -256
+      ],
+      "id": "47943f92-883f-5b19-9aed-fcb4462935a8",
+      "name": "Is Cancellation OTP Sent?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nreturn [{\n  json: {\n    success: true,\n    status: 'otp_sent',\n    message: 'A verification code has been sent to your registered email address. Please enter the code to proceed with cancellation.',\n\n    booking_reference: data.booking_reference,\n    verification_id: data.verification_id,\n    purpose: data.purpose,\n    expires_at: data.expires_at,\n\n    verification_required: true,\n    verified: false,\n    cancelled: false,\n\n    next_action: 'verify_otp'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2496,
+        -512
+      ],
+      "id": "da07593e-ad7f-5e78-a6be-5d4c38543dae",
+      "name": "Return Cancellation OTP Sent"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nconst allowedStatuses = [\n  'otp_request_rejected',\n  'otp_delivery_failed',\n  'verification_unavailable',\n  'validation_error'\n];\n\nconst knownStatus = allowedStatuses.includes(data.status);\n\nreturn [{\n  json: {\n    success: false,\n\n    status: knownStatus\n      ? data.status\n      : 'otp_request_failed',\n\n    message: knownStatus && data.message\n      ? data.message\n      : 'Unable to send verification code. Please try again later.',\n\n    booking_reference:\n      $('Validate Cancellation Request')\n        .first().json.booking_reference,\n\n    verification_required: true,\n    verified: false,\n    cancelled: false,\n\n    retry_after_seconds:\n      data.retry_after_seconds ?? null\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2768,
+        -448
+      ],
+      "id": "e0a6c742-321a-52e0-9735-c27391c4c7f6",
+      "name": "Return Cancellation OTP Rejected"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    success: false,\n    status: 'verification_service_error',\n\n    message: 'The verification service is temporarily unavailable. Please try again later.',\n\n    booking_reference:\n      $('Validate Cancellation Request')\n        .first().json.booking_reference,\n\n    verification_required: true,\n    verified: false,\n    cancelled: false\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        224
+      ],
+      "id": "41a5e422-5899-56e3-80b7-0a6b2323b0db",
+      "name": "Return Verification Service Error"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "BV3 - Customer Verification Service"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "action": "verify_otp",
+            "booking_reference": "={{ $json.booking_reference }}",
+            "purpose": "={{ $json.purpose }}",
+            "verification_id": "={{ $json.verification_id }}",
+            "otp": "={{ $('When Executed by Another Workflow').first().json.otp.trim() }}",
+            "session_id_hash": "={{ $json.session_id_hash }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "verification_id",
+              "displayName": "verification_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "otp",
+              "displayName": "otp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id_hash",
+              "displayName": "session_id_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2032,
+        16
+      ],
+      "id": "c92a869c-4f64-5dc0-af35-aeb124e1c412",
+      "name": "Verify Cancellation OTP",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "909fe4c0-c11c-588e-9c46-6971e3b0b7ec",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "4250cb83-cb51-5a80-9c59-9bd2c628fcbe",
+              "leftValue": "={{ $json.verified }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "b84e6c0e-e9cc-5db4-949e-7f89dcdb6038",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "otp_verified",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2528,
+        128
+      ],
+      "id": "ad8109ed-1216-5197-a95e-52c730c7ee78",
+      "name": "Is Cancellation OTP Verified?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const verification = $input.first().json;\n\nconst booking = $('Find Existing Booking')\n  .first().json;\n\n// Validate verification against the booking\nif (\n  verification.booking_reference !== booking.booking_reference ||\n  verification.booking_id !== booking.id ||\n  verification.verification_id !== $('Validate Cancellation Request').first().json.verification_id ||\n  verification.purpose !== 'booking_cancellation'\n) {\n  return [{\n    json: {\n      success: false,\n      status: 'verification_mismatch',\n      message: 'Unable to validate booking verification.',\n      verified: false,\n      cancelled: false\n    }\n  }];\n}\n\n// Return confirmation request\nreturn [{\n  json: {\n    success: true,\n    status: 'cancellation_confirmation_required',\n\n    message:\n      `Your identity has been successfully verified. ` +\n      `Are you sure you want to cancel booking ` +\n      `${booking.booking_reference} scheduled for ` +\n      `${booking.booking_date} at ${booking.booking_time} ` +\n      `for ${booking.guest_count} guests?`,\n\n    booking_reference: booking.booking_reference,\n    booking_id: booking.id,\n    booking_date: booking.booking_date,\n    booking_time: booking.booking_time,\n    guest_count: booking.guest_count,\n\n    verification_id: verification.verification_id,\n    purpose: verification.purpose,\n    verified_at: verification.verified_at,\n\n    verification_required: false,\n    verified: true,\n    confirmation_required: true,\n    cancelled: false,\n\n    next_action: 'confirm_cancellation'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2768,
+        0
+      ],
+      "id": "54be0cf2-90a0-5c94-b119-308e13fef0b3",
+      "name": "Return Cancellation Confirmation Required"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nconst request = $('Validate Cancellation Request')\n  .first().json;\n\nconst allowedStatuses = [\n  'invalid_otp',\n  'verification_locked',\n  'verification_rejected',\n  'verification_not_found',\n  'validation_error'\n];\n\nconst knownStatus = allowedStatuses.includes(data.status);\n\nconst canRetry =\n  data.status === 'invalid_otp' &&\n  Number(data.remaining_attempts) > 0 &&\n  data.locked !== true;\n\nreturn [{\n  json: {\n    success: false,\n\n    status: knownStatus\n      ? data.status\n      : 'otp_verification_failed',\n\n    message: knownStatus && data.message\n      ? data.message\n      : 'Unable to verify the OTP.',\n\n    booking_reference: request.booking_reference,\n\n    verification_required: true,\n    verified: false,\n    confirmation_required: false,\n    cancelled: false,\n\n    remaining_attempts:\n      data.remaining_attempts ?? null,\n\n    locked:\n      data.locked === true ||\n      data.status === 'verification_locked',\n\n    next_action: canRetry\n      ? 'verify_otp'\n      : 'request_cancellation'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2720,
+        144
+      ],
+      "id": "37d15304-b56c-5681-aa75-c0236452e9d4",
+      "name": "Return Cancellation OTP Verification Failed"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "customer_verifications"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "verification_id",
+              "keyValue": "={{ $json.verification_id }}"
+            },
+            {
+              "keyName": "booking_reference",
+              "keyValue": "={{ $json.booking_reference }}"
+            },
+            {
+              "keyName": "booking_id",
+              "keyValue": "={{ $json.id }}"
+            },
+            {
+              "keyName": "purpose",
+              "keyValue": "booking_cancellation"
+            },
+            {
+              "keyName": "session_id_hash",
+              "keyValue": "={{ $json.session_id_hash }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2288,
+        -80
+      ],
+      "id": "6acd65ff-a1a0-5a28-af4d-a800f60ece9e",
+      "name": "Find Cancellation Verification",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c35bd69a-fd10-5b98-8bb8-93ef40119e15",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2464,
+        -96
+      ],
+      "id": "b5d4f547-52dd-5165-9b3c-7379dba8298d",
+      "name": "Is Cancellation Verification Found?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const verification = $input.first().json;\n\nconst request = $('Validate Cancellation Request')\n  .first().json;\n\nconst booking = $('Find Existing Booking')\n  .first().json;\n\nconst errors = [];\n\nconst now = Date.now();\nconst issued = new Date(verification.createdAt).getTime();\nconst changed = new Date(booking.updatedAt).getTime();\nif (!verification.createdAt || !booking.updatedAt || !Number.isFinite(issued) || !Number.isFinite(changed) || changed > issued || issued > now || !verification.last_sent_at || !verification.id || !booking.id) errors.push('Booking changed or verification incomplete. Start again.');\n\nconst verifiedAt = Date.parse(\n  verification.verified_at\n);\n\nconst expiresAt = Date.parse(\n  verification.expires_at\n);\n\n// Validate cancellation action\nif (request.action !== 'confirm_cancellation') {\n  errors.push('Invalid cancellation action.');\n}\n\n// Validate explicit confirmation\nif (request.confirmation !== true) {\n  errors.push('Customer confirmation is required.');\n}\n\n// Validate verification ID\nif (\n  !verification.verification_id ||\n  verification.verification_id !== request.verification_id\n) {\n  errors.push('Invalid verification ID.');\n}\n\n// Validate booking association\nif (\n  verification.booking_reference !== booking.booking_reference ||\n  verification.booking_reference !== request.booking_reference ||\n  verification.booking_id !== booking.id\n) {\n  errors.push('Booking verification mismatch.');\n}\n\n// Validate verification purpose\nif (verification.purpose !== 'booking_cancellation') {\n  errors.push('Invalid verification purpose.');\n}\n\n// Validate session binding\nif (\n  typeof verification.session_id_hash !== 'string' ||\n  !/^[a-f0-9]{64}$/.test(verification.session_id_hash) ||\n  verification.session_id_hash !== request.session_id_hash\n) {\n  errors.push(\n    'Invalid verification session. Please request a new OTP.'\n  );\n}\n\n// Prevent verification reuse\nif (\n  verification.consumed_at !== null ||\n  verification.status === 'consumed'\n) {\n  errors.push('Verification has already been used.');\n}\n\n// Validate verification status\nelse if (verification.status !== 'verified') {\n  errors.push('Customer verification is required.');\n}\n\n// Validate verification timestamp\nelse if (\n  !Number.isFinite(verifiedAt) ||\n  verifiedAt > now\n) {\n  errors.push('Invalid verification timestamp.');\n}\n\n// Validate expiration\nelse if (\n  !Number.isFinite(expiresAt) ||\n  verifiedAt >= expiresAt ||\n  now >= expiresAt\n) {\n  errors.push(\n    'Verification has expired. Please request a new OTP.'\n  );\n}\n\n// Validate failed attempts\nif (\n  !Number.isInteger(verification.attempt_count) ||\n  verification.attempt_count < 0 ||\n  verification.attempt_count >= 3\n) {\n  errors.push('Invalid verification attempt count.');\n}\n\n// Return authorization result\nreturn [{\n  json: {\n    booking_id: booking.id,\n    booking_reference: booking.booking_reference,\n    verification_record_id: verification.id,\n    verification_id: verification.verification_id,\n    purpose: verification.purpose,\n    verified_at: verification.verified_at,\n    expires_at: verification.expires_at,\n    confirmation: request.confirmation,\n    verification_valid: errors.length === 0,\n    errors\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2672,
+        -224
+      ],
+      "id": "e705850e-6a6a-5c79-a04b-3a35c2aae72e",
+      "name": "Validate Cancellation Authorization"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1d7fb85c-3892-5e09-826c-f778b30c78b2",
+              "leftValue": "={{ $json.verification_valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2912,
+        -192
+      ],
+      "id": "830d602c-8f9e-597d-834d-1802d8ff306e",
+      "name": "Is Cancellation Verification Valid?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nconst request = $('Validate Cancellation Request')\n  .first().json;\n\nconst message =\n  Array.isArray(data.errors) && data.errors.length > 0\n    ? data.errors[0]\n    : 'Valid cancellation verification not found.';\n\nreturn [{\n  json: {\n    success: false,\n    status: 'cancellation_authorization_rejected',\n    message: message,\n    booking_reference: request.booking_reference,\n    verified: false,\n    verification_required: true,\n    confirmation_required: false,\n    cancelled: false,\n    next_action: 'request_cancellation'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3136,
+        -96
+      ],
+      "id": "c7eb3bab-7fe3-5a1c-99d5-bd8512b3a064",
+      "name": "Return Cancellation Authorization Rejected."
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "customer_verifications"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.verification_record_id }}",
+              "keyName": "id"
+            },
+            {
+              "keyName": "verification_id",
+              "keyValue": "={{ $json.verification_id }}"
+            },
+            {
+              "keyName": "booking_id",
+              "keyValue": "={{ $json.booking_id }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "verified"
+            },
+            {
+              "keyName": "purpose",
+              "keyValue": "booking_cancellation"
+            },
+            {
+              "keyName": "consumed_at",
+              "condition": "isEmpty"
+            },
+            {
+              "keyName": "expires_at",
+              "keyValue": "={{ $now.toISO() }}",
+              "condition": "gt"
+            },
+            {
+              "keyName": "session_id_hash",
+              "keyValue": "={{ $('Validate Cancellation Request').first().json.session_id_hash }}"
+            },
+            {
+              "keyName": "booking_reference",
+              "keyValue": "={{ $json.booking_reference }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "consumed",
+            "consumed_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "verification_id",
+              "displayName": "verification_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "booking_id",
+              "displayName": "booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "otp_hash",
+              "displayName": "otp_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "expires_at",
+              "displayName": "expires_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "attempt_count",
+              "displayName": "attempt_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "verified_at",
+              "displayName": "verified_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "consumed_at",
+              "displayName": "consumed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_sent_at",
+              "displayName": "last_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "session_id_hash",
+              "displayName": "session_id_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3136,
+        -288
+      ],
+      "id": "36dbb07c-6911-539a-8060-a57641a9bf72",
+      "name": "Consume Cancellation Verification",
+      "alwaysOutputData": true,
+      "retryOnFail": false,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b367905c-11e2-5a8c-bf38-1f3df3a05144",
+              "leftValue": "={{ $json.status === 'consumed' && !!$json.consumed_at && $json.id === $('Validate Cancellation Authorization').first().json.verification_record_id && $json.verification_id === $('Validate Cancellation Authorization').first().json.verification_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3360,
+        -288
+      ],
+      "id": "77a0a841-50c1-5cd4-87c9-486a2449e0d0",
+      "name": "Was Verification Consumed?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "9ba1c3db-2eb2-566d-9962-d70a47a85b7f",
+              "leftValue": "={{ false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3136,
+        -448
+      ],
+      "id": "90b25981-dca4-5ad2-a0a1-a4ae8ca599a5",
+      "name": "Enable Booking Writes"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{success:true,status:'preview_only',cancelled:false,booking_reference:$input.first().json.booking_reference,message:'Preview passed. The booking is unchanged.'}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3376,
+        -608
+      ],
+      "id": "ec88bcfb-ebd7-5080-807c-8cfc4046ae0c",
+      "name": "Preview Only"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "restaurant_bookings"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "keyValue": "={{ $('Find Existing Booking').first().json.id }}"
+            },
+            {
+              "keyName": "booking_reference",
+              "keyValue": "={{ $('Find Existing Booking').first().json.booking_reference }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "={{ $('Find Existing Booking').first().json.status }}"
+            },
+            {
+              "keyName": "updatedAt",
+              "keyValue": "={{ $('Find Existing Booking').first().json.updatedAt }}"
+            },
+            {
+              "keyName": "booking_date",
+              "keyValue": "={{ $('Find Existing Booking').first().json.booking_date }}"
+            },
+            {
+              "keyName": "booking_time",
+              "keyValue": "={{ $('Find Existing Booking').first().json.booking_time }}"
+            },
+            {
+              "keyName": "email",
+              "keyValue": "={{ $('Find Existing Booking').first().json.email }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "cancelled"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3616,
+        -288
+      ],
+      "id": "2548c3a7-bab8-57a0-9dd2-eb3d11dfa63b",
+      "name": "Cancel Matching Booking",
+      "alwaysOutputData": true,
+      "retryOnFail": false,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "6580ed9e-0cb7-54a8-89b5-716f5a630e40",
+              "leftValue": "={{ $json.status === 'cancelled' && $json.id === $('Find Existing Booking').first().json.id && $json.booking_reference === $('Find Existing Booking').first().json.booking_reference }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3840,
+        -288
+      ],
+      "id": "b536c347-4e4f-56b7-b242-fc2a7e536fa6",
+      "name": "Booking Update Confirmed?"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{success:false,status:'review_required',cancelled:null,booking_reference:$('Find Existing Booking').first().json.booking_reference,message:'Cancellation outcome needs review. Contact the restaurant before retrying.'}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3872,
+        48
+      ],
+      "id": "dcfedf81-701f-5175-a0dd-fa83fa9d91d3",
+      "name": "Manual Review Required"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "BV3 - Email Notification Service"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "booking_reference": "={{ $json.booking_reference }}",
+            "email": "={{ $json.email }}",
+            "customer_name": "={{ $json.customer_name }}",
+            "guest_count": "={{ $json.guest_count }}",
+            "booking_date": "={{ $json.booking_date }}",
+            "booking_time": "={{ $json.booking_time }}",
+            "booking_end_time": "={{ $json.booking_end_time }}",
+            "notification_type": "booking_cancelled",
+            "otp": "",
+            "expires_at": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "notification_type",
+              "displayName": "notification_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_reference",
+              "displayName": "booking_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_date",
+              "displayName": "booking_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_time",
+              "displayName": "booking_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "booking_end_time",
+              "displayName": "booking_end_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "guest_count",
+              "displayName": "guest_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "otp",
+              "displayName": "otp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "expires_at",
+              "displayName": "expires_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4064,
+        -304
+      ],
+      "id": "d53ec328-4daf-54d9-9ce3-c96cfd19d3cb",
+      "name": "Send Cancellation Receipt",
+      "retryOnFail": false,
+      "onError": "continueErrorOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const r=$input.first().json;\nconst ref=$('Find Existing Booking').first().json.booking_reference;\nconst sent=r.success===true && r.notification_sent===true && r.status==='email_sent' && r.booking_reference===ref && r.notification_type==='booking_cancelled';\nreturn [{json:{success:true,cancelled:true,status:'booking_cancelled',booking_reference:ref,notification_sent:sent,message:'Booking '+ref+' has been cancelled. '+(sent?'Confirmation email sent.':'Email delivery was not confirmed. Do not repeat cancellation.')}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4320,
+        -288
+      ],
+      "id": "f873911b-5348-577f-b3ca-57ef3372e841",
+      "name": "Return Cancellation Result"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate Cancellation Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Existing Booking": {
+      "main": [
+        [
+          {
+            "node": "Is Booking Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Booking Found?": {
+      "main": [
+        [
+          {
+            "node": "Is Booking Already Cancelled?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Booking Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Booking Already Cancelled?": {
+      "main": [
+        [
+          {
+            "node": "Return Already Cancelled Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Validate Cancellation Eligibility",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Cancellation Eligibility": {
+      "main": [
+        [
+          {
+            "node": "Is Cancellation Allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Cancellation Allowed?": {
+      "main": [
+        [
+          {
+            "node": "Route Cancellation Action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Cancellation Not Allowed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Cancellation Request": {
+      "main": [
+        [
+          {
+            "node": "Is Cancellation Request Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Cancellation Request Valid?": {
+      "main": [
+        [
+          {
+            "node": "Find Existing Booking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Validation Errors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Cancellation Action": {
+      "main": [
+        [
+          {
+            "node": "Send Cancellation OTP",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verify Cancellation OTP",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find Cancellation Verification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Cancellation OTP": {
+      "main": [
+        [
+          {
+            "node": "Is Cancellation OTP Sent?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Verification Service Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Cancellation OTP Sent?": {
+      "main": [
+        [
+          {
+            "node": "Return Cancellation OTP Sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Cancellation OTP Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Cancellation OTP": {
+      "main": [
+        [
+          {
+            "node": "Is Cancellation OTP Verified?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Verification Service Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Cancellation OTP Verified?": {
+      "main": [
+        [
+          {
+            "node": "Return Cancellation Confirmation Required",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Cancellation OTP Verification Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Cancellation Verification": {
+      "main": [
+        [
+          {
+            "node": "Is Cancellation Verification Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Cancellation Verification Found?": {
+      "main": [
+        [
+          {
+            "node": "Validate Cancellation Authorization",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Cancellation Authorization Rejected.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Cancellation Authorization": {
+      "main": [
+        [
+          {
+            "node": "Is Cancellation Verification Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Cancellation Verification Valid?": {
+      "main": [
+        [
+          {
+            "node": "Enable Booking Writes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Cancellation Authorization Rejected.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consume Cancellation Verification": {
+      "main": [
+        [
+          {
+            "node": "Was Verification Consumed?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manual Review Required",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enable Booking Writes": {
+      "main": [
+        [
+          {
+            "node": "Consume Cancellation Verification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preview Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was Verification Consumed?": {
+      "main": [
+        [
+          {
+            "node": "Cancel Matching Booking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Cancellation Authorization Rejected.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancel Matching Booking": {
+      "main": [
+        [
+          {
+            "node": "Booking Update Confirmed?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manual Review Required",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking Update Confirmed?": {
+      "main": [
+        [
+          {
+            "node": "Send Cancellation Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manual Review Required",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Cancellation Receipt": {
+      "main": [
+        [
+          {
+            "node": "Return Cancellation Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Cancellation Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "active": false,
+  "pinData": {}
+}
