@@ -12,15 +12,15 @@ Preview prevents new booking, staff confirmation and final cancellation writes. 
 
 Open the workflows directory. In each new workflow use the editor menu to import one file. Select credentials locally. Use From list for child workflows. Blank workflow IDs are deliberate because imports get local IDs. Check the input expressions against Connections.md and save. Use private sub-workflows callable only by your project. If a published child is required, publish the reviewed private test copy before selecting it.
 
-| File | Required selections |
-|---|---|
-| 01-Email.json | Send Notification Email → Gmail account |
-| 02-Verification.json | Call OTP Email Notification Service → 01. Both OTP hash nodes → same Bella Vista OTP Secret credential |
-| 03-Cancellation.json | Send Cancellation OTP and Verify Cancellation OTP → 02. Send Cancellation Receipt → 01 |
-| 04-Availability.json | Check active table and booking table selectors |
-| 05-Booking.json | Call Table Availability Service → 04. Call Email Notification Service → 01 |
-| 06-Confirmation.json | Call Email Notification Service → 01. Keep this workflow staff-only |
-| 07-Chat.json | Booking tool → 05. Run Cancellation Service → 03. Select Groq and Bella Vista Session Secret |
+| Step | File | Required selections |
+|---|---|---|
+| 01 | BV3 - Email Notification Service.json | Send Notification Email → Gmail account |
+| 02 | BV3 - Customer Verification Service.json | Call OTP Email Notification Service → 01. Both OTP hash nodes → same Bella Vista OTP Secret credential |
+| 03 | BV3 - Booking Cancellation Service.json | Send Cancellation OTP and Verify Cancellation OTP → 02. Send Cancellation Receipt → 01 |
+| 04 | BV3 - Table Availability Service.json | Check active table and booking table selectors |
+| 05 | BV3 - Booking Service.json | Call Table Availability Service → 04. Call Email Notification Service → 01 |
+| 06 | BV3 - Booking Confirmation Service.json | Call Email Notification Service → 01. Keep this workflow staff-only |
+| 07 | BV3 - AI Customer Booking Agent.json | Booking tool → 05. Run Cancellation Service → 03. Select Groq and Bella Vista Session Secret |
 
 Use separate high-entropy Crypto secrets for sessions and OTPs. The original OTP nodes used the session credential name. Reselect the dedicated OTP credential for both and start with a fresh code. Agent-Prompt.txt is already embedded in 07.
 

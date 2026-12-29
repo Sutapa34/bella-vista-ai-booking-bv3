@@ -1,5 +1,14 @@
 const fs=require('fs'),assert=require('node:assert/strict')
-const [e,v,c,t,bk,h,a]=fs.readdirSync(require('node:path').join(__dirname,'../workflows')).filter(x=>x.endsWith('.json')).sort().map(x=>JSON.parse(fs.readFileSync(require('node:path').join(__dirname,'../workflows')+'/'+x)))
+const dir = require('node:path').join(__dirname, '../workflows')
+const [e,v,c,t,bk,h,a] = [
+  "BV3 - Email Notification Service.json",
+  "BV3 - Customer Verification Service.json",
+  "BV3 - Booking Cancellation Service.json",
+  "BV3 - Table Availability Service.json",
+  "BV3 - Booking Service.json",
+  "BV3 - Booking Confirmation Service.json",
+  "BV3 - AI Customer Booking Agent.json"
+].map(file => JSON.parse(fs.readFileSync(require('node:path').join(dir, file), 'utf8')))
 let count=0
 for(const w of [e,v,c,t,bk,h,a]){
  const names=new Set(w.nodes.map(n=>n.name));assert.equal(names.size,w.nodes.length)
