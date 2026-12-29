@@ -22,9 +22,9 @@
       "typeVersion": 1.3,
       "position": [
         0,
-        0
+        32
       ],
-      "id": "54922139-4bdf-59b5-99a0-5735eee7973c",
+      "id": "cd603fc9-8400-5f0a-91a3-ec809a499958",
       "name": "When Executed by Another Workflow"
     },
     {
@@ -51,9 +51,9 @@
       "typeVersion": 1.1,
       "position": [
         224,
-        0
+        32
       ],
-      "id": "e688a022-3700-517f-8b03-30f78e092dde",
+      "id": "cf14ff07-0139-5f49-9dd8-41682de50550",
       "name": "Get Active Restaurant Tables",
       "alwaysOutputData": true
     },
@@ -81,9 +81,9 @@
       "typeVersion": 1.1,
       "position": [
         448,
-        0
+        32
       ],
-      "id": "1d405410-8e7f-5c5f-a340-95e5951a7386",
+      "id": "bf88aa83-5ccc-596e-aeb5-5dabd6dcf17a",
       "name": "Get Existing Bookings",
       "alwaysOutputData": true,
       "executeOnce": true
@@ -96,9 +96,9 @@
       "typeVersion": 2,
       "position": [
         672,
-        0
+        32
       ],
-      "id": "5711554f-2846-5a24-9e0f-30381e8dabe8",
+      "id": "ade6f183-691c-5564-8d8d-2f8aba021aea",
       "name": "Calculate Booking End Time"
     },
     {
@@ -109,9 +109,9 @@
       "typeVersion": 2,
       "position": [
         896,
-        0
+        32
       ],
-      "id": "76f08b90-559c-5851-93c9-449f8dca851a",
+      "id": "8d8e2d10-5b9c-56d3-a974-c2eba0869ad6",
       "name": "Validate Restaurant Operating Hours"
     },
     {
@@ -143,9 +143,9 @@
       "typeVersion": 2.4,
       "position": [
         1120,
-        0
+        32
       ],
-      "id": "799670a6-92a7-5ce5-b69e-b1ad2d3696a5",
+      "id": "51366ec1-43bb-5995-a3b0-69acf2e14d7f",
       "name": "Is Booking Time Valid?"
     },
     {
@@ -156,9 +156,9 @@
       "typeVersion": 2,
       "position": [
         1392,
-        144
+        176
       ],
-      "id": "bb0cadba-1031-5b39-b7b4-10113243ebf9",
+      "id": "d1403a89-f362-5957-a564-1a2dabc27c1a",
       "name": "Return Invalid Time Response"
     },
     {
@@ -169,9 +169,9 @@
       "typeVersion": 2,
       "position": [
         1312,
-        -32
+        0
       ],
-      "id": "e57dc1d3-bff4-5bad-8180-5623edcdae22",
+      "id": "8dc66bdd-3af7-5ed9-ae58-a911c34ebf23",
       "name": "Find Available Table"
     }
   ],

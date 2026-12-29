@@ -15,9 +15,9 @@
       "typeVersion": 1.3,
       "position": [
         0,
-        0
+        256
       ],
-      "id": "d3483d90-fffd-5fa7-b7e3-9e848570e475",
+      "id": "4a38e141-3cc7-5854-a034-240b5e72d44b",
       "name": "When Executed by Another Workflow"
     },
     {
@@ -28,9 +28,9 @@
       "typeVersion": 2,
       "position": [
         224,
-        0
+        256
       ],
-      "id": "90c6826d-e8ae-5954-a786-26c827dacdfd",
+      "id": "b008fe16-3f3f-575d-ae52-1ad43ab10c3a",
       "name": "Validate Confirmation Request"
     },
     {
@@ -62,9 +62,9 @@
       "typeVersion": 2.4,
       "position": [
         448,
-        0
+        256
       ],
-      "id": "287d92fe-3b17-5c2b-9a7e-455258d9a3f5",
+      "id": "98e8ca32-3350-5898-9e98-797b42d9031d",
       "name": "Is Confirmation Request Valid?"
     },
     {
@@ -91,9 +91,9 @@
       "typeVersion": 1.1,
       "position": [
         672,
-        -64
+        192
       ],
-      "id": "39c3a571-36a9-57dd-a492-7ea0e47708f9",
+      "id": "0d9ff9e9-6368-51da-893b-e6ce82019766",
       "name": "Get Booking by Reference",
       "alwaysOutputData": true
     },
@@ -126,9 +126,9 @@
       "typeVersion": 2.4,
       "position": [
         896,
-        -64
+        192
       ],
-      "id": "9216614c-aed0-5098-87bf-4d447d830535",
+      "id": "05b3ef0b-2853-552d-9321-9aa8da1114c8",
       "name": "Is Booking Found?"
     },
     {
@@ -160,9 +160,9 @@
       "typeVersion": 2.4,
       "position": [
         1120,
-        -64
+        192
       ],
-      "id": "c490f08b-d0ab-537c-93fb-6a397c2bb59e",
+      "id": "257a7883-55ba-54f0-a019-5e6fc0def89e",
       "name": "Is Booking Pending?"
     },
     {
@@ -320,13 +320,13 @@
       "typeVersion": 1.1,
       "position": [
         1568,
-        -80
+        176
       ],
-      "id": "36d97465-9945-5dd0-a4e5-bf28bf9898b0",
+      "id": "48622ba1-19fa-5947-b093-356a0a8cb1b2",
       "name": "Update Booking Status",
       "alwaysOutputData": true,
-      "onError": "continueErrorOutput",
-      "retryOnFail": false
+      "retryOnFail": false,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -336,9 +336,9 @@
       "typeVersion": 2,
       "position": [
         2016,
-        -80
+        176
       ],
-      "id": "24a4bf4e-2507-53b9-877c-3ba7f0a667e1",
+      "id": "07897542-8037-51ba-be19-06b8f3833834",
       "name": "Return Confirmation Response",
       "alwaysOutputData": true
     },
@@ -350,9 +350,9 @@
       "typeVersion": 2,
       "position": [
         1280,
-        112
+        368
       ],
-      "id": "bff153f2-e2a2-5503-b1c1-742b7a469db2",
+      "id": "925eb904-8a46-5720-8bd8-fd65ca27839a",
       "name": "Return Existing Booking Status"
     },
     {
@@ -363,9 +363,9 @@
       "typeVersion": 2,
       "position": [
         1072,
-        128
+        384
       ],
-      "id": "72be1e95-ecee-5133-a282-83570ff935e6",
+      "id": "98d1e29f-5847-5cd6-91c8-735fb7e338db",
       "name": "Return Booking Not Found Response"
     },
     {
@@ -376,17 +376,17 @@
       "typeVersion": 2,
       "position": [
         640,
-        80
+        336
       ],
-      "id": "45e0bb0f-11aa-5356-ab5d-24f1b9115f5e",
+      "id": "b5648a79-2b69-5b41-8f54-43ef404572b0",
       "name": "Return Validation Errors"
     },
     {
       "parameters": {
         "workflowId": {
           "__rl": true,
-          "mode": "list",
           "value": "",
+          "mode": "list",
           "cachedResultName": "BV3 - Email Notification Service"
         },
         "workflowInputs": {
@@ -400,8 +400,8 @@
             "booking_time": "={{ $json.booking_time }}",
             "booking_end_time": "={{ $json.booking_end_time }}",
             "guest_count": "={{ $json.guest_count }}",
-            "otp": "",
-            "expires_at": ""
+            "otp": "={{ '' }}",
+            "expires_at": "={{ '' }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -484,8 +484,7 @@
               "defaultMatch": false,
               "display": true,
               "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
+              "type": "string"
             },
             {
               "id": "expires_at",
@@ -508,13 +507,13 @@
       "typeVersion": 1.4,
       "position": [
         2240,
-        -80
+        176
       ],
-      "id": "7fa08e3b-76e6-5446-9570-d2a837f03d21",
+      "id": "6b6be786-9e2c-5677-a0a7-830ee945e17c",
       "name": "Call Email Notification Service",
-      "onError": "continueErrorOutput",
       "alwaysOutputData": true,
-      "retryOnFail": false
+      "retryOnFail": false,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -524,9 +523,9 @@
       "typeVersion": 2,
       "position": [
         2464,
-        -176
+        80
       ],
-      "id": "b22de1fd-280e-55cb-add0-730ce0c79494",
+      "id": "c4368854-146d-5d36-91c6-7525083bf226",
       "name": "Return Final Confirmation Response"
     },
     {
@@ -537,9 +536,9 @@
       "typeVersion": 2,
       "position": [
         2464,
-        32
+        288
       ],
-      "id": "8b6262d1-3af6-591a-ae03-050942ee8792",
+      "id": "0dfc8fdd-efd1-5d7e-8e28-db994ba26921",
       "name": "Return Confirmation With Notification Failure"
     },
     {
@@ -571,9 +570,9 @@
       "typeVersion": 2.4,
       "position": [
         1344,
-        -80
+        176
       ],
-      "id": "6390054c-fd4d-536b-ae75-10dcd1e95c9d",
+      "id": "ed26af99-4928-5709-bf3e-d3bd5ba5cd3b",
       "name": "Enable Staff Confirmation"
     },
     {
@@ -584,9 +583,9 @@
       "typeVersion": 2,
       "position": [
         1568,
-        -256
+        0
       ],
-      "id": "aea4935e-a5c3-5271-abe2-d0af5cf456e1",
+      "id": "093f72ab-b0d0-5b15-b36c-7ee673de1e9a",
       "name": "Preview Only"
     },
     {
@@ -618,9 +617,9 @@
       "typeVersion": 2.4,
       "position": [
         1792,
-        -80
+        176
       ],
-      "id": "69dee47a-a76d-5753-ac33-c54c1b3009ff",
+      "id": "3d7612bb-3525-5e5b-b79c-1772f15b2476",
       "name": "Update Succeeded?"
     },
     {
@@ -631,9 +630,9 @@
       "typeVersion": 2,
       "position": [
         1824,
-        144
+        400
       ],
-      "id": "08b35052-d555-56d8-9691-2947b442a84b",
+      "id": "4c3a2ae3-74da-587f-9fd4-4ea39452f7df",
       "name": "Check Confirmation Outcome"
     }
   ],

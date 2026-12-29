@@ -31,9 +31,9 @@
       "typeVersion": 1.3,
       "position": [
         0,
-        0
+        304
       ],
-      "id": "01555738-36e4-5c7b-88d0-5c9e4f5dda02",
+      "id": "b61fd39d-448f-57e1-a816-32afc6826e2d",
       "name": "When Executed by Another Workflow"
     },
     {
@@ -44,9 +44,9 @@
       "typeVersion": 2,
       "position": [
         224,
-        0
+        304
       ],
-      "id": "5fa0cf52-fe3a-5333-a7be-c1599aa72038",
+      "id": "f6883575-705b-553c-9136-ec8f4311ba2b",
       "name": "Validate Booking Request"
     },
     {
@@ -78,9 +78,9 @@
       "typeVersion": 2.4,
       "position": [
         448,
-        0
+        304
       ],
-      "id": "bcaf92f7-0680-5121-807e-1f18c16b3207",
+      "id": "3c828aca-872d-5ddb-a28d-b7e033f0bec1",
       "name": "Is Booking Valid"
     },
     {
@@ -91,9 +91,9 @@
       "typeVersion": 2,
       "position": [
         672,
-        96
+        400
       ],
-      "id": "9e2a9633-b77b-504e-9a6c-b6a97f4bcef4",
+      "id": "2e12c481-5a8b-52be-ac22-4ec8cf5fdfc3",
       "name": "Return Validation Errors"
     },
     {
@@ -128,9 +128,9 @@
       "typeVersion": 1.1,
       "position": [
         656,
-        -112
+        192
       ],
-      "id": "66b3821d-1713-5434-acb3-52f1d01fc449",
+      "id": "b3fd5e70-d822-5c4a-9623-9e46c164cd4e",
       "name": "Check Duplicate Booking",
       "alwaysOutputData": true
     },
@@ -163,9 +163,9 @@
       "typeVersion": 2.4,
       "position": [
         1104,
-        -112
+        192
       ],
-      "id": "8d2bcd22-e85d-5703-9362-0af16689be9e",
+      "id": "5dfa7438-9260-53db-ba4f-b3a4f2e05042",
       "name": "Is Duplicate Booking"
     },
     {
@@ -176,9 +176,9 @@
       "typeVersion": 2,
       "position": [
         1328,
-        -208
+        96
       ],
-      "id": "75a5f6ee-7182-51fa-a154-ed40398386e2",
+      "id": "9955dc9c-3883-5ccb-b228-91a9dcc9d4d9",
       "name": "Return Duplicate Booking Response"
     },
     {
@@ -315,14 +315,14 @@
       "typeVersion": 1.1,
       "position": [
         2000,
-        -128
+        176
       ],
-      "id": "ceca20e1-1f95-5698-8fe2-63861df935b0",
+      "id": "3f0ac64e-9bc9-53ef-a7b3-e422a0c0f91f",
       "name": "Create New Booking",
       "alwaysOutputData": true,
       "executeOnce": true,
-      "onError": "continueErrorOutput",
-      "retryOnFail": false
+      "retryOnFail": false,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -332,17 +332,17 @@
       "typeVersion": 2,
       "position": [
         2448,
-        -128
+        176
       ],
-      "id": "f44570a1-302b-5bd4-a17f-9ddded7413d6",
+      "id": "94304465-b603-5c52-970b-07b26e6f76d8",
       "name": "Return Success Response"
     },
     {
       "parameters": {
         "workflowId": {
           "__rl": true,
-          "mode": "list",
           "value": "",
+          "mode": "list",
           "cachedResultName": "BV3 - Table Availability Service"
         },
         "workflowInputs": {
@@ -350,7 +350,7 @@
           "value": {
             "booking_date": "={{ $('Validate Booking Request').first().json.booking_date }}",
             "booking_time": "={{ $('Validate Booking Request').first().json.booking_time }}",
-            "guest_count": "={{ $('Validate Booking Request').first().json.guest_count }}"
+            "guest_count": "={{ Number($('Validate Booking Request').first().json.guest_count) }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -393,13 +393,13 @@
       "typeVersion": 1.4,
       "position": [
         1328,
-        16
+        320
       ],
-      "id": "11a678c9-dabf-58ea-9d84-03deaa5a20f2",
+      "id": "6f1c2fbd-5293-597f-bf5b-37ddd4cca71a",
       "name": "Call Table Availability Service",
       "alwaysOutputData": true,
-      "onError": "continueErrorOutput",
-      "retryOnFail": false
+      "retryOnFail": false,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -430,9 +430,9 @@
       "typeVersion": 2.4,
       "position": [
         1552,
-        0
+        304
       ],
-      "id": "2fc914f3-fce0-5e40-9845-87361354ac21",
+      "id": "327cca6c-fd11-5409-b27b-2c0eaf4c827d",
       "name": "Is Table Available?"
     },
     {
@@ -443,17 +443,17 @@
       "typeVersion": 2,
       "position": [
         1776,
-        144
+        448
       ],
-      "id": "23758c22-6ce1-5bee-818e-5a063727bd25",
+      "id": "0e48d40b-25d0-5238-9da9-dd3573dc576f",
       "name": "Return Availability Error Response"
     },
     {
       "parameters": {
         "workflowId": {
           "__rl": true,
-          "mode": "list",
           "value": "",
+          "mode": "list",
           "cachedResultName": "BV3 - Email Notification Service"
         },
         "workflowInputs": {
@@ -467,8 +467,8 @@
             "booking_time": "={{ $json.booking_time }}",
             "booking_end_time": "={{ $json.booking_end_time }}",
             "guest_count": "={{ $json.guest_count }}",
-            "otp": "",
-            "expires_at": ""
+            "otp": "={{ '' }}",
+            "expires_at": "={{ '' }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -551,8 +551,7 @@
               "defaultMatch": false,
               "display": true,
               "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
+              "type": "string"
             },
             {
               "id": "expires_at",
@@ -576,13 +575,13 @@
       "typeVersion": 1.4,
       "position": [
         2672,
-        -128
+        176
       ],
-      "id": "438d4dfe-5935-59d5-88e2-b98b39949af9",
+      "id": "442cdd35-c7ed-5695-8eec-6a1a09955577",
       "name": "Call Email Notification Service",
-      "onError": "continueErrorOutput",
       "alwaysOutputData": true,
-      "retryOnFail": false
+      "retryOnFail": false,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -592,9 +591,9 @@
       "typeVersion": 2,
       "position": [
         2896,
-        -208
+        96
       ],
-      "id": "1366e35c-52d3-5902-a2eb-9a3bef7b8e7b",
+      "id": "39b0be96-4ca7-59e6-a874-419b0371efeb",
       "name": "Return Final Booking Response"
     },
     {
@@ -605,9 +604,9 @@
       "typeVersion": 2,
       "position": [
         2896,
-        0
+        304
       ],
-      "id": "9d4d9318-3deb-5056-9861-4fe3a73a98e9",
+      "id": "5443c9b6-fd43-5c2a-973f-925966b7ce34",
       "name": "Return Booking With Notification Failure"
     },
     {
@@ -618,9 +617,9 @@
       "typeVersion": 2,
       "position": [
         880,
-        -112
+        192
       ],
-      "id": "e66bff37-88d0-5f7d-9850-bf298a94637b",
+      "id": "9bcfb7e4-7d06-5537-8c2c-783ae624b55d",
       "name": "Select Active Duplicate"
     },
     {
@@ -631,9 +630,9 @@
       "typeVersion": 2,
       "position": [
         1456,
-        304
+        608
       ],
-      "id": "603728e0-e37a-5ca1-9b0f-cf92a3b7d815",
+      "id": "f795dbf2-76f0-51d2-960d-62ea7f311f51",
       "name": "Availability Unavailable"
     },
     {
@@ -665,9 +664,9 @@
       "typeVersion": 2.4,
       "position": [
         1776,
-        -128
+        176
       ],
-      "id": "9cbd257a-d5e9-56f8-b3b9-69bc851d3bc0",
+      "id": "2e9b95d3-295c-5aaf-94d1-4bee775fc696",
       "name": "Enable New Bookings"
     },
     {
@@ -678,9 +677,9 @@
       "typeVersion": 2,
       "position": [
         2000,
-        -304
+        0
       ],
-      "id": "06c2ea60-f00e-588c-ae67-889ba850fbc4",
+      "id": "9aba9584-054a-5b16-be08-3123e49c67fd",
       "name": "Preview Only"
     },
     {
@@ -712,9 +711,9 @@
       "typeVersion": 2.4,
       "position": [
         2224,
-        -128
+        176
       ],
-      "id": "2957cbe3-91e8-5ee6-9411-9494ae8f723c",
+      "id": "b1d535b7-1132-55c6-8bcf-8d2b4deff513",
       "name": "Insert Succeeded?"
     },
     {
@@ -725,9 +724,9 @@
       "typeVersion": 2,
       "position": [
         2288,
-        144
+        448
       ],
-      "id": "2f67c77c-900a-5b66-8962-5bd575e8bbc1",
+      "id": "e4b3e83e-29bc-5b95-b8a9-892651c3effd",
       "name": "Check Before Retrying"
     }
   ],

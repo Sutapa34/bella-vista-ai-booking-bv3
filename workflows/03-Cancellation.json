@@ -31,9 +31,9 @@
       "typeVersion": 1.3,
       "position": [
         0,
-        0
+        608
       ],
-      "id": "05f6ca6a-445c-50e9-abf4-ff00b274337d",
+      "id": "824224e8-c12a-52f1-acdf-ce3861c5804e",
       "name": "When Executed by Another Workflow"
     },
     {
@@ -44,9 +44,9 @@
       "typeVersion": 2,
       "position": [
         672,
-        96
+        704
       ],
-      "id": "46c6a73e-9b51-5065-b331-4b1c2a299e6f",
+      "id": "f4bea5a8-a25b-5529-af76-0fe075281d0b",
       "name": "Return Validation Errors"
     },
     {
@@ -73,9 +73,9 @@
       "typeVersion": 1.1,
       "position": [
         672,
-        -96
+        512
       ],
-      "id": "cabcfc2f-85b0-5186-b77e-0825eedb8f46",
+      "id": "a9f416ef-104d-599c-8500-6efd4e6ecb1c",
       "name": "Find Existing Booking",
       "alwaysOutputData": true
     },
@@ -108,9 +108,9 @@
       "typeVersion": 2.4,
       "position": [
         896,
-        -96
+        512
       ],
-      "id": "b326202c-9ccf-59ee-b7ae-ffdd865084d6",
+      "id": "5b40e265-b042-5744-9bf1-1b45915e934e",
       "name": "Is Booking Found?"
     },
     {
@@ -121,9 +121,9 @@
       "typeVersion": 2,
       "position": [
         1120,
-        0
+        608
       ],
-      "id": "dac24946-eb15-585e-8432-7a9104e4c9c3",
+      "id": "01534d62-b61c-5b5f-b355-c27be0e1079c",
       "name": "Return Booking Not Found"
     },
     {
@@ -154,9 +154,9 @@
       "typeVersion": 2.4,
       "position": [
         1120,
-        -192
+        416
       ],
-      "id": "88cafe4f-dd90-5d0b-a10a-8f12d18f1acd",
+      "id": "049ea159-0906-5cf1-afc8-57727f6bcc07",
       "name": "Is Booking Already Cancelled?"
     },
     {
@@ -167,9 +167,9 @@
       "typeVersion": 2,
       "position": [
         1344,
-        -272
+        336
       ],
-      "id": "f41f124b-bffd-524f-a8e1-5649c2c82aab",
+      "id": "b2599090-ca51-5908-bdeb-7080f35d8903",
       "name": "Return Already Cancelled Response"
     },
     {
@@ -180,9 +180,9 @@
       "typeVersion": 2,
       "position": [
         1344,
-        -96
+        512
       ],
-      "id": "b36c5e1f-43e0-5332-ab3e-8d1be51f5a4d",
+      "id": "d8994706-84ef-5f21-aad6-e98a9b5c575b",
       "name": "Validate Cancellation Eligibility"
     },
     {
@@ -214,9 +214,9 @@
       "typeVersion": 2.4,
       "position": [
         1568,
-        -96
+        512
       ],
-      "id": "f57d97bd-34c9-56bd-9dfd-6597821cf25c",
+      "id": "fadc9764-2513-5bd5-af1d-471e22cac792",
       "name": "Is Cancellation Allowed?"
     },
     {
@@ -227,9 +227,9 @@
       "typeVersion": 2,
       "position": [
         1792,
-        0
+        608
       ],
-      "id": "7b45ced2-8b97-5ee5-87b0-2cb002e337a4",
+      "id": "09f99cd0-802e-55f0-9e17-bce918309192",
       "name": "Return Cancellation Not Allowed"
     },
     {
@@ -240,9 +240,9 @@
       "typeVersion": 2,
       "position": [
         224,
-        0
+        608
       ],
-      "id": "d03bf9cf-e400-53cf-a75a-5f4adb2028f6",
+      "id": "8d32f075-1709-5360-b3f6-2286b6cbbd19",
       "name": "Validate Cancellation Request"
     },
     {
@@ -274,9 +274,9 @@
       "typeVersion": 2.4,
       "position": [
         448,
-        0
+        608
       ],
-      "id": "b70792eb-84a6-52ac-8cd3-208021ce82ca",
+      "id": "262c66e0-f430-5132-a529-6aaf6b874fa6",
       "name": "Is Cancellation Request Valid?"
     },
     {
@@ -365,17 +365,17 @@
       "typeVersion": 3.5,
       "position": [
         1792,
-        -192
+        416
       ],
-      "id": "fc4ee742-76c5-5504-8876-d9cd99db17b0",
+      "id": "d83805f3-f6e2-5d19-a3b6-7e0b14454058",
       "name": "Route Cancellation Action"
     },
     {
       "parameters": {
         "workflowId": {
           "__rl": true,
-          "mode": "list",
           "value": "",
+          "mode": "list",
           "cachedResultName": "BV3 - Customer Verification Service"
         },
         "workflowInputs": {
@@ -397,8 +397,7 @@
               "defaultMatch": false,
               "display": true,
               "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
+              "type": "string"
             },
             {
               "id": "booking_reference",
@@ -407,8 +406,7 @@
               "defaultMatch": false,
               "display": true,
               "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
+              "type": "string"
             },
             {
               "id": "purpose",
@@ -417,8 +415,7 @@
               "defaultMatch": false,
               "display": true,
               "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
+              "type": "string"
             },
             {
               "id": "verification_id",
@@ -427,8 +424,7 @@
               "defaultMatch": false,
               "display": true,
               "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
+              "type": "string"
             },
             {
               "id": "otp",
@@ -437,8 +433,7 @@
               "defaultMatch": false,
               "display": true,
               "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
+              "type": "string"
             },
             {
               "id": "session_id_hash",
@@ -447,8 +442,7 @@
               "defaultMatch": false,
               "display": true,
               "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
+              "type": "string"
             }
           ],
           "attemptToConvertTypes": false,
@@ -462,9 +456,9 @@
       "typeVersion": 1.4,
       "position": [
         2016,
-        -256
+        352
       ],
-      "id": "eeec6054-67c8-57f5-bb04-746319bbcb39",
+      "id": "61af2a94-bd9b-5238-b728-87d414e8945a",
       "name": "Send Cancellation OTP",
       "onError": "continueErrorOutput"
     },
@@ -516,9 +510,9 @@
       "typeVersion": 2.4,
       "position": [
         2240,
-        -256
+        352
       ],
-      "id": "47943f92-883f-5b19-9aed-fcb4462935a8",
+      "id": "b7eb2fb0-1883-590b-a4c9-867a4db4e0a5",
       "name": "Is Cancellation OTP Sent?"
     },
     {
@@ -529,9 +523,9 @@
       "typeVersion": 2,
       "position": [
         2496,
-        -512
+        96
       ],
-      "id": "da07593e-ad7f-5e78-a6be-5d4c38543dae",
+      "id": "8e29c53d-b04f-51e5-965c-5b7849314c3d",
       "name": "Return Cancellation OTP Sent"
     },
     {
@@ -542,9 +536,9 @@
       "typeVersion": 2,
       "position": [
         2768,
-        -448
+        160
       ],
-      "id": "e0a6c742-321a-52e0-9735-c27391c4c7f6",
+      "id": "48117a8e-13f0-5880-b4c3-bf9226d46f34",
       "name": "Return Cancellation OTP Rejected"
     },
     {
@@ -555,17 +549,17 @@
       "typeVersion": 2,
       "position": [
         2320,
-        224
+        832
       ],
-      "id": "41a5e422-5899-56e3-80b7-0a6b2323b0db",
+      "id": "ceddd6d5-a654-53a4-ac33-699a43594e5a",
       "name": "Return Verification Service Error"
     },
     {
       "parameters": {
         "workflowId": {
           "__rl": true,
-          "mode": "list",
           "value": "",
+          "mode": "list",
           "cachedResultName": "BV3 - Customer Verification Service"
         },
         "workflowInputs": {
@@ -587,8 +581,7 @@
               "defaultMatch": false,
               "display": true,
               "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
+              "type": "string"
             },
             {
               "id": "booking_reference",
@@ -597,8 +590,7 @@
               "defaultMatch": false,
               "display": true,
               "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
+              "type": "string"
             },
             {
               "id": "purpose",
@@ -607,8 +599,7 @@
               "defaultMatch": false,
               "display": true,
               "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
+              "type": "string"
             },
             {
               "id": "verification_id",
@@ -617,8 +608,7 @@
               "defaultMatch": false,
               "display": true,
               "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
+              "type": "string"
             },
             {
               "id": "otp",
@@ -627,8 +617,7 @@
               "defaultMatch": false,
               "display": true,
               "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
+              "type": "string"
             },
             {
               "id": "session_id_hash",
@@ -637,8 +626,7 @@
               "defaultMatch": false,
               "display": true,
               "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
+              "type": "string"
             }
           ],
           "attemptToConvertTypes": false,
@@ -652,9 +640,9 @@
       "typeVersion": 1.4,
       "position": [
         2032,
-        16
+        624
       ],
-      "id": "c92a869c-4f64-5dc0-af35-aeb124e1c412",
+      "id": "9d0a20c2-5fdd-5826-9bf4-870119d325c8",
       "name": "Verify Cancellation OTP",
       "onError": "continueErrorOutput"
     },
@@ -706,9 +694,9 @@
       "typeVersion": 2.4,
       "position": [
         2528,
-        128
+        736
       ],
-      "id": "ad8109ed-1216-5197-a95e-52c730c7ee78",
+      "id": "a6fb2813-2c59-5a4a-925d-b79f98d7db92",
       "name": "Is Cancellation OTP Verified?"
     },
     {
@@ -719,9 +707,9 @@
       "typeVersion": 2,
       "position": [
         2768,
-        0
+        608
       ],
-      "id": "54be0cf2-90a0-5c94-b119-308e13fef0b3",
+      "id": "56b73e7f-8ffd-5238-9fbe-f8c246ab2824",
       "name": "Return Cancellation Confirmation Required"
     },
     {
@@ -732,9 +720,9 @@
       "typeVersion": 2,
       "position": [
         2720,
-        144
+        752
       ],
-      "id": "37d15304-b56c-5681-aa75-c0236452e9d4",
+      "id": "b490b10f-b015-5277-95be-552563da438f",
       "name": "Return Cancellation OTP Verification Failed"
     },
     {
@@ -777,9 +765,9 @@
       "typeVersion": 1.1,
       "position": [
         2288,
-        -80
+        528
       ],
-      "id": "6acd65ff-a1a0-5a28-af4d-a800f60ece9e",
+      "id": "c29463b1-6936-52d6-b8df-fd4499ed0372",
       "name": "Find Cancellation Verification",
       "alwaysOutputData": true
     },
@@ -812,9 +800,9 @@
       "typeVersion": 2.4,
       "position": [
         2464,
-        -96
+        512
       ],
-      "id": "b5d4f547-52dd-5165-9b3c-7379dba8298d",
+      "id": "482105f5-5b90-50b0-863a-dd28b589bb37",
       "name": "Is Cancellation Verification Found?"
     },
     {
@@ -825,9 +813,9 @@
       "typeVersion": 2,
       "position": [
         2672,
-        -224
+        384
       ],
-      "id": "e705850e-6a6a-5c79-a04b-3a35c2aae72e",
+      "id": "27650454-05af-535c-95fa-a82f9032e8d2",
       "name": "Validate Cancellation Authorization"
     },
     {
@@ -859,9 +847,9 @@
       "typeVersion": 2.4,
       "position": [
         2912,
-        -192
+        416
       ],
-      "id": "830d602c-8f9e-597d-834d-1802d8ff306e",
+      "id": "7eff0fcd-5524-59d2-bf57-93fed8c59c0d",
       "name": "Is Cancellation Verification Valid?"
     },
     {
@@ -872,9 +860,9 @@
       "typeVersion": 2,
       "position": [
         3136,
-        -96
+        512
       ],
-      "id": "c7eb3bab-7fe3-5a1c-99d5-bd8512b3a064",
+      "id": "e11137f2-030c-5860-b429-2011e9a2e78f",
       "name": "Return Cancellation Authorization Rejected."
     },
     {
@@ -915,8 +903,8 @@
             },
             {
               "keyName": "expires_at",
-              "keyValue": "={{ $now.toISO() }}",
-              "condition": "gt"
+              "condition": "gt",
+              "keyValue": "={{ $now.toISO() }}"
             },
             {
               "keyName": "session_id_hash",
@@ -1066,9 +1054,9 @@
       "typeVersion": 1.1,
       "position": [
         3136,
-        -288
+        320
       ],
-      "id": "36dbb07c-6911-539a-8060-a57641a9bf72",
+      "id": "9444a77c-133d-58c3-8c8c-8b13a167fb67",
       "name": "Consume Cancellation Verification",
       "alwaysOutputData": true,
       "retryOnFail": false,
@@ -1103,9 +1091,9 @@
       "typeVersion": 2.4,
       "position": [
         3360,
-        -288
+        320
       ],
-      "id": "77a0a841-50c1-5cd4-87c9-486a2449e0d0",
+      "id": "a71fd31d-fc12-5fa9-bb8b-7decad972040",
       "name": "Was Verification Consumed?"
     },
     {
@@ -1137,9 +1125,9 @@
       "typeVersion": 2.4,
       "position": [
         3136,
-        -448
+        160
       ],
-      "id": "90b25981-dca4-5ad2-a0a1-a4ae8ca599a5",
+      "id": "e7a847b7-9ebd-5872-928b-2aa5d3fb7a14",
       "name": "Enable Booking Writes"
     },
     {
@@ -1150,9 +1138,9 @@
       "typeVersion": 2,
       "position": [
         3376,
-        -608
+        0
       ],
-      "id": "ec88bcfb-ebd7-5080-807c-8cfc4046ae0c",
+      "id": "3d5b29df-8171-50cc-a914-26452feb311c",
       "name": "Preview Only"
     },
     {
@@ -1168,8 +1156,8 @@
         "filters": {
           "conditions": [
             {
-              "keyName": "id",
-              "keyValue": "={{ $('Find Existing Booking').first().json.id }}"
+              "keyValue": "={{ $('Find Existing Booking').first().json.id }}",
+              "keyName": "id"
             },
             {
               "keyName": "booking_reference",
@@ -1224,9 +1212,9 @@
       "typeVersion": 1.1,
       "position": [
         3616,
-        -288
+        320
       ],
-      "id": "2548c3a7-bab8-57a0-9dd2-eb3d11dfa63b",
+      "id": "86d019de-8741-5248-a214-66e84aef961f",
       "name": "Cancel Matching Booking",
       "alwaysOutputData": true,
       "retryOnFail": false,
@@ -1261,9 +1249,9 @@
       "typeVersion": 2.4,
       "position": [
         3840,
-        -288
+        320
       ],
-      "id": "b536c347-4e4f-56b7-b242-fc2a7e536fa6",
+      "id": "4e99b0eb-33c6-5f3b-b8c8-7ccc68da6ac1",
       "name": "Booking Update Confirmed?"
     },
     {
@@ -1274,32 +1262,32 @@
       "typeVersion": 2,
       "position": [
         3872,
-        48
+        656
       ],
-      "id": "dcfedf81-701f-5175-a0dd-fa83fa9d91d3",
+      "id": "f0229d70-ad9e-5915-875d-818b935cef44",
       "name": "Manual Review Required"
     },
     {
       "parameters": {
         "workflowId": {
           "__rl": true,
-          "mode": "list",
           "value": "",
+          "mode": "list",
           "cachedResultName": "BV3 - Email Notification Service"
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
+            "notification_type": "booking_cancelled",
             "booking_reference": "={{ $json.booking_reference }}",
-            "email": "={{ $json.email }}",
             "customer_name": "={{ $json.customer_name }}",
-            "guest_count": "={{ $json.guest_count }}",
+            "email": "={{ $json.email }}",
             "booking_date": "={{ $json.booking_date }}",
             "booking_time": "={{ $json.booking_time }}",
             "booking_end_time": "={{ $json.booking_end_time }}",
-            "notification_type": "booking_cancelled",
-            "otp": "",
-            "expires_at": ""
+            "guest_count": "={{ $json.guest_count }}",
+            "otp": "={{ '' }}",
+            "expires_at": "={{ '' }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -1382,8 +1370,7 @@
               "defaultMatch": false,
               "display": true,
               "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
+              "type": "string"
             },
             {
               "id": "expires_at",
@@ -1406,13 +1393,13 @@
       "typeVersion": 1.4,
       "position": [
         4064,
-        -304
+        304
       ],
-      "id": "d53ec328-4daf-54d9-9ce3-c96cfd19d3cb",
+      "id": "e1a3dcb8-80e9-5a31-8b67-5891e0832a86",
       "name": "Send Cancellation Receipt",
       "retryOnFail": false,
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -1422,9 +1409,9 @@
       "typeVersion": 2,
       "position": [
         4320,
-        -288
+        320
       ],
-      "id": "f873911b-5348-577f-b3ca-57ef3372e841",
+      "id": "406f922b-152a-5086-a24c-0d24b7a9d53d",
       "name": "Return Cancellation Result"
     }
   ],
